@@ -590,6 +590,7 @@ export async function getPaymentView(chargeId: string) {
             services: booking.services,
             reference: booking.reference,
             method: payment.method,
+            amount,
             email: booking.email,
           }
         : undefined,

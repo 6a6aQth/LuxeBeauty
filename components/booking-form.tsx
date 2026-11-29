@@ -614,7 +614,7 @@ export function BookingForm({
                                   <span>{formatTime(slot)}</span>
                                   {slot === OVERFLOW_SLOT && (
                                     <Badge className="bg-brand-pink/20 text-[#6e243f] border border-brand-pink/30 text-xs px-2 py-0.5 rounded-full font-semibold">
-                                      Early Access (+K25,000)
+                                      Early Access (+K{EARLY_ACCESS_FEE_MWK.toLocaleString("en-US")})
                                     </Badge>
                                   )}
                                 </span>
@@ -630,6 +630,23 @@ export function BookingForm({
                         </SelectContent>
                       </Select>
                     </div>
+
+                    {isEarlyAccess && (
+                      <div className="rounded-xl border border-brand-pink/30 bg-[#fdf5f8] p-4 text-sm text-[#6e243f]">
+                        <div className="flex items-start gap-2.5">
+                          <span className="text-base leading-none">✨</span>
+                          <div className="space-y-1">
+                            <p className="font-semibold text-[#6e243f]">
+                              VIP Early Access Appointment (8:00 AM)
+                            </p>
+                            <p className="text-xs leading-relaxed text-[#8a3354]">
+                              The 8:00 AM slot opens the studio before standard operating hours exclusively for you. 
+                              Booking this slot requires an extra surcharge of <strong className="font-semibold">{formatMwk(EARLY_ACCESS_FEE_MWK)}</strong> plus the full payment of your selected services upfront.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <Textarea
@@ -661,11 +678,18 @@ export function BookingForm({
                   {formData.services.length > 0 && (
                     <div className="sticky bottom-3 z-20 rounded-2xl border border-stone-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm font-medium text-brand-pink">Total</span>
+                        <span className="text-sm font-medium text-brand-pink">
+                          {isEarlyAccess ? "Total Due Now (Paid in Full)" : "Total"}
+                        </span>
                         <span className="break-words font-semibold text-black">
-                          {missingPrice || runningTotal <= 0 ? "—" : formatMwk(runningTotal)}
+                          {missingPrice || runningTotal <= 0 ? "—" : formatMwk(amountDueNow)}
                         </span>
                       </div>
+                      {isEarlyAccess && (
+                        <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-stone-500">
+                          <span>Services ({formatMwk(runningTotal)}) + Early Access ({formatMwk(earlyAccessFee)})</span>
+                        </div>
+                      )}
                       <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-stone-600">
                         <span className="text-stone-500">Total duration</span>
                         <span className="shrink-0 font-medium text-stone-900">
@@ -705,7 +729,10 @@ export function BookingForm({
                 <div className="space-y-4 text-center">
                   <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-brand-pink" />
                   <p className="text-gray-700">Approve the payment on your phone.</p>
-                  <p className="text-sm text-gray-500">Booking fee {bookingFee}.{reference ? ` Ticket ${reference}.` : ""} Stay on this page.</p>
+                  <p className="text-sm text-gray-500">
+                    {isEarlyAccess ? `Total amount ${bookingFee} (Paid in full - Early Access).` : `Booking fee ${bookingFee}.`}
+                    {reference ? ` Ticket ${reference}.` : ""} Stay on this page.
+                  </p>
                   {failureMessage ? (
                     <p className="text-sm text-red-600">{failureMessage}</p>
                   ) : null}
@@ -864,8 +891,35 @@ export function BookingForm({
                     ) : null}
                     {!isReschedule ? (
                       <>
+                        <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 text-xs text-gray-600">
+                          {isEarlyAccess ? (
+                            <div className="space-y-1">
+                              <div className="flex justify-between">
+                                <span>Selected services subtotal:</span>
+                                <span className="font-medium text-gray-900">{formatMwk(runningTotal)}</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Early access surcharge (8:00 AM):</span>
+                                <span className="font-medium text-gray-900">{formatMwk(EARLY_ACCESS_FEE_MWK)}</span>
+                              </div>
+                              <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold text-gray-900">
+                                <span>Total due now (Paid in full):</span>
+                                <span className="text-brand-pink">{bookingFee}</span>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex justify-between">
+                              <span>Standard booking deposit:</span>
+                              <span className="font-semibold text-gray-900">{bookingFee}</span>
+                            </div>
+                          )}
+                        </div>
                         <p className="text-sm font-medium text-gray-900">
-                          {payingByBank ? `Transfer ${bookingFee} with` : `Pay the ${bookingFee} booking fee with`}
+                          {isEarlyAccess
+                            ? `Pay the full amount of ${bookingFee} with`
+                            : payingByBank
+                              ? `Transfer ${bookingFee} with`
+                              : `Pay the ${bookingFee} booking fee with`}
                         </p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                           <Button

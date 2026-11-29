@@ -470,11 +470,15 @@ function BookingContent() {
     reference?: string
     ticketId?: string
     method?: string
+    amount?: number
   }) => {
     clearPendingCharge();
     submitToken.current = "";
     const ticket = booking.reference || booking.ticketId || "";
-    const fee = `${formatMwk(amountForMethod(booking.method))} (Paid)`
+    const paid = typeof booking.amount === "number" ? booking.amount : amountForMethod(booking.method);
+    const fee = booking.timeSlot === OVERFLOW_SLOT
+      ? `${formatMwk(paid)} (Paid in full - Early Access)`
+      : `${formatMwk(paid)} (Paid)`;
     sessionStorage.setItem('lauryn-luxe-booking', JSON.stringify({
       ticketId: ticket,
       reference: ticket,
@@ -634,6 +638,7 @@ function BookingContent() {
       services: string[]
       reference?: string
       method?: string
+      amount?: number
     }
   }) => {
     if (data.expiresAt) setPaymentExpiresAt(data.expiresAt);

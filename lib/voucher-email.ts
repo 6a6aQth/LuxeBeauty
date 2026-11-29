@@ -108,8 +108,11 @@ export async function sendVoucherEmail({
 
   if (error) {
     console.error("[sendVoucherEmail] Resend error delivering to recipient:", error)
+    console.error("[sendVoucherEmail] Attempted delivery to:", recipientEmail)
     throw new Error(`Resend email delivery failed: ${error.message}`)
   }
+
+  console.log(`[sendVoucherEmail] Email sent to recipient ${recipientEmail} for voucher ${voucherId}`, data?.id)
 
   // Also send a studio notification copy (non-blocking)
   try {

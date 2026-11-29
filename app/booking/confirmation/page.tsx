@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button as PrimitiveButton } from '@/components/ui/button'
 import Logo from '@/components/logo'
-import { serviceLabel, formatTime } from '@/lib/time-slots'
+import { serviceLabel, formatTime, OVERFLOW_SLOT } from '@/lib/time-slots'
 import { toast } from '@/hooks/use-toast'
 import Link from 'next/link'
 import { Button } from '@/components/ui/animated-download-button'
@@ -77,8 +77,12 @@ export default function BookingConfirmationPage() {
         }
 
         const isReschedule = (b.rescheduleCount ?? 0) > 0;
-        const paid = amountForMethod(b.payment?.method)
-        const feeString = isReschedule ? "Rescheduled - No Additional Charge" : `${formatMwk(paid)} (Paid)`;
+        const paid = typeof b.payment?.amount === 'number' ? b.payment.amount : amountForMethod(b.payment?.method);
+        const feeString = isReschedule
+          ? "Rescheduled - No Additional Charge"
+          : b.timeSlot === OVERFLOW_SLOT
+            ? `${formatMwk(paid)} (Paid in full - Early Access)`
+            : `${formatMwk(paid)} (Paid)`;
         setLoadError('');
 
         setBookingDetails({

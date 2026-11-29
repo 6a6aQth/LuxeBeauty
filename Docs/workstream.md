@@ -209,6 +209,17 @@ This file combines the planned development roadmap and the reactive work log (fi
 - [x] 25.5 On the server checkout route, when `timeSlot === "08:00"`, re-validate that `isOverflowSlotAvailable` is still true before creating the booking; reject with a user-friendly error if the condition is no longer met (race condition guard)
 - [x] 25.6 Confirm that the existing payment-amount enforcement (charge = stored service total, FR-01) already satisfies the "full payment required" rule for the 08:00 slot; add a code comment in the checkout route that explicitly documents this constraint for `08:00` bookings; no additional payment logic needed
 
+
+26.0 Appointment Reminder Emails (generated against SDD v9)
+- [ ] 26.1 Add `CRON_SECRET` to environment variables (`.env.local` for dev, Vercel env vars for production); document in `/Docs/Guides/DOCUMENTATION.md`
+- [ ] 26.2 Create `GET /api/reminders/morning` — query all successful bookings for today (Africa/Blantyre date), resolve service names, send a warm morning reminder email via Resend to each booking that has an email field; return `{ sent, skipped, errors }`
+- [ ] 26.3 Create `GET /api/reminders/evening` — same query pattern as morning but send an elegant evening follow-up/reminder email; both routes share auth middleware checking `Authorization: Bearer <CRON_SECRET>`
+- [ ] 26.4 Build the morning reminder email HTML template in `lib/reminder-email.ts` (or inline): dark luxury aesthetic matching the booking ticket email, includes customer name, appointment date/time, services list, studio contact (0997940419); warm and demure tone
+- [ ] 26.5 Build the evening follow-up email HTML template: softer luxury aesthetic, includes appointment time reminder, studio address, what to expect; elegant and brief
+- [ ] 26.6 Add shared cron-auth guard middleware: extract Bearer token from `Authorization` header, compare with `CRON_SECRET`; return 401 if mismatch, 503 if env var missing
+- [ ] 26.7 Set up two cron jobs on cron-job.org: one for `GET /api/reminders/morning` at 06:00 UTC (= 08:00 Blantyre) daily Mon–Sat; one for `GET /api/reminders/evening` at 17:00 UTC (= 19:00 Blantyre) daily Mon–Sat; both pass `Authorization: Bearer <CRON_SECRET>` as a request header
+- [ ] 26.8 Test both endpoints manually (`curl -H "Authorization: Bearer <secret>" https://uat.laurynbeautystudio.com/api/reminders/morning`) and confirm emails arrive; check Vercel function logs for send/skip/error counts
+
 ## Reactive Log
 
 F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is shown (“Appointment confirmed”) and a destructive toast still says “Time Slot Unavailable / The time slot you selected is no longer available.”
@@ -221,6 +232,7 @@ F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is sho
 - Status: Resolved
 
 ## Recent Activity Index
+- 29 Nov 2026 — 26.0 Appointment reminder emails (morning + evening cron)
 - 12 Nov 2026 — 25.0 8AM overflow slot with full-payment gate
 - 12 Nov 2026 — 24.0 Service duration display and Total Hours
 - 12 Nov 2026 — 23.0 Admin user moderation (block, unblock, delete)

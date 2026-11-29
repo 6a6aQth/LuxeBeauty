@@ -11,9 +11,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LuxuryMark } from "@/components/luxury-mark"
 import { VoucherTicket } from "@/components/voucher-ticket"
 import { formatMwk } from "@/lib/money"
-import { Gift, Search, CreditCard, Building2, Smartphone, CheckCircle2, AlertCircle } from "lucide-react"
+import { Gift, Search, Building2, Smartphone, CheckCircle2, AlertCircle } from "lucide-react"
 
-const MIN_AMOUNT = 1_000
+const MIN_AMOUNT = 100
 
 export default function GiftVoucherHubPage() {
   const router = useRouter()
@@ -398,7 +398,7 @@ export default function GiftVoucherHubPage() {
                       </Label>
                       <Textarea
                         id="message"
-                        placeholder="Happy Birthday! Enjoy your luxury nail appointment on me ✨"
+                        placeholder="Happy Birthday! Enjoy your luxury nail appointment on me"
                         rows={3}
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
@@ -415,40 +415,37 @@ export default function GiftVoucherHubPage() {
                         <button
                           type="button"
                           onClick={() => setOperator("tnm")}
-                          className={`p-3 rounded-xl border text-center flex flex-col items-center justify-center gap-1.5 transition ${
+                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${
                             operator === "tnm"
                               ? "bg-pink-500/10 border-pink-500 text-white"
                               : "bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white"
                           }`}
                         >
-                          <Smartphone className="w-4 h-4 text-emerald-400" />
-                          <span className="text-xs font-semibold">TNM Mpamba</span>
+                          <span className="text-sm font-semibold">TNM Mpamba</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setOperator("airtel")}
-                          className={`p-3 rounded-xl border text-center flex flex-col items-center justify-center gap-1.5 transition ${
+                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${
                             operator === "airtel"
                               ? "bg-pink-500/10 border-pink-500 text-white"
                               : "bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white"
                           }`}
                         >
-                          <Smartphone className="w-4 h-4 text-red-400" />
-                          <span className="text-xs font-semibold">Airtel Money</span>
+                          <span className="text-sm font-semibold">Airtel Money</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setOperator("bank")}
-                          className={`p-3 rounded-xl border text-center flex flex-col items-center justify-center gap-1.5 transition ${
+                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${
                             operator === "bank"
                               ? "bg-pink-500/10 border-pink-500 text-white"
                               : "bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white"
                           }`}
                         >
-                          <Building2 className="w-4 h-4 text-blue-400" />
-                          <span className="text-xs font-semibold">Bank Transfer</span>
+                          <span className="text-sm font-semibold">Bank Transfer</span>
                         </button>
                       </div>
                     </div>

@@ -9,8 +9,9 @@ export const OVERFLOW_SLOT = "08:00";
 /**
  * Early Access surcharge (MWK) for the 08:00 slot.
  * Customers booking this slot pay the full service total plus this surcharge upfront.
+ * Temporarily lowered to 250 MWK for live testing (production default: 25_000).
  */
-export const EARLY_ACCESS_FEE_MWK = 25_000;
+export const EARLY_ACCESS_FEE_MWK = 250;
 
 export const timeSlots = {
   monday_thursday: [
