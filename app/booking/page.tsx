@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "@/hooks/use-toast"
 import { canonicalPhone } from "@/lib/phone"
 import { parseISO, format, isValid } from "date-fns"
-import { getSlotsForDate, formatTime, OVERFLOW_SLOT } from "@/lib/time-slots"
+import { getSlotsForDate, formatTime } from "@/lib/time-slots"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PageHeader } from "@/components/page-header"
 import { MultiStepLoader } from "@/components/ui/multi-step-loader"
@@ -31,7 +31,7 @@ const loadingStates = [
 
 const PENDING_CHARGE_KEY = "lauryn-luxe-pending-charge"
 
-type PayMethod = MobileOperator | "bank"
+type PayMethod = MobileOperator | "bank" | "voucher"
 
 type BankDetails = {
   bank: string
@@ -115,6 +115,7 @@ function BookingContent() {
   const [reference, setReference] = useState("")
   const submitToken = useRef("")
   const [payerNumber, setPayerNumber] = useState('')
+  const [voucherCode, setVoucherCode] = useState('')
   const [chargeId, setChargeId] = useState('')
   const [failureMessage, setFailureMessage] = useState('')
   const [allowRetry, setAllowRetry] = useState(true)
@@ -283,31 +284,10 @@ function BookingContent() {
     const unavailableSlotsForDate = unavailableSlots[dateStr] || [];
 
     // Return only slots that are not booked and not manually unavailable
-    const regularAvailable = allPossibleSlots.filter(slot =>
+    return allPossibleSlots.filter(slot =>
       !bookedSlotsForDate.includes(slot) &&
       !unavailableSlotsForDate.includes(slot)
     );
-
-    // 25.0 / FR-33: Overflow slot 08:00 is available only when EVERY regular slot
-    // on that weekday is fully booked (booked or manually unavailable).
-    // It is valid for Mon–Fri only (not Saturday).
-    const dayName = new Intl.DateTimeFormat("en-US", {
-      weekday: "long",
-      timeZone: "Africa/Blantyre",
-    }).format(date);
-
-    const isMonToFri = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].includes(dayName);
-    const allRegularSlotsBooked = allPossibleSlots.length > 0 && allPossibleSlots.every(slot =>
-      bookedSlotsForDate.includes(slot)
-    );
-
-    const overflowNotBlocked = !bookedSlotsForDate.includes(OVERFLOW_SLOT) && !unavailableSlotsForDate.includes(OVERFLOW_SLOT);
-
-    if (isMonToFri && allRegularSlotsBooked && overflowNotBlocked) {
-      return [OVERFLOW_SLOT, ...regularAvailable];
-    }
-
-    return regularAvailable;
   }, [date, bookedSlots, unavailableSlots]);
 
   const allUnavailableSlotsForDate = useMemo(() => {
@@ -334,20 +314,7 @@ function BookingContent() {
       );
 
       if (isMorningBlocked) {
-        // If it's Mon-Fri and overflow slot 08:00 is not yet booked/blocked,
-        // then the date is NOT fully booked yet!
-        const dayName = new Intl.DateTimeFormat("en-US", {
-          weekday: "long",
-          timeZone: "Africa/Blantyre",
-        }).format(d);
-        const isMonToFri = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].includes(dayName);
-        const overflowAvailable = isMonToFri &&
-          !bookedSlots[dateStr]?.includes(OVERFLOW_SLOT) &&
-          !unavailableSlots[dateStr]?.includes(OVERFLOW_SLOT);
-
-        if (!overflowAvailable) {
-          fullyBlockedDates.push(d);
-        }
+        fullyBlockedDates.push(d);
       }
     }
 
@@ -476,8 +443,8 @@ function BookingContent() {
     submitToken.current = "";
     const ticket = booking.reference || booking.ticketId || "";
     const paid = typeof booking.amount === "number" ? booking.amount : amountForMethod(booking.method);
-    const fee = booking.timeSlot === OVERFLOW_SLOT
-      ? `${formatMwk(paid)} (Paid in full - Early Access)`
+    const fee = booking.method === "gift_voucher"
+      ? "Gift Voucher (No upfront charge)"
       : `${formatMwk(paid)} (Paid)`;
     sessionStorage.setItem('lauryn-luxe-booking', JSON.stringify({
       ticketId: ticket,
@@ -520,10 +487,65 @@ function BookingContent() {
       return;
     }
 
+    if (operator === "voucher") {
+      const code = voucherCode.trim().toUpperCase();
+      if (!code) {
+        toast({
+          title: "Gift Voucher Code",
+          description: "Enter your Gift Voucher code to continue.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (payLock.current) return;
+      payLock.current = true;
+      setIsPaying(true);
+      setFailureMessage('');
+      try {
+        const token = submitToken.current || crypto.randomUUID();
+        submitToken.current = token;
+        const response = await fetch('/api/bookings/gift-voucher', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            formData,
+            useSession: accountBooking || Boolean(session?.user),
+            voucherCode: code,
+            submitToken: token,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok || !data.booking) {
+          submitToken.current = "";
+          if (response.status === 403 && (data.blocked || String(data.error || data.message).includes("Blocked"))) {
+            const blockedMsg = data.error || data.message || "You Have Been Blocked From Using Lauryn Beauty Studio";
+            setFailureMessage(blockedMsg);
+            setIsPaying(false);
+            payLock.current = false;
+            router.push("/blocked");
+            return;
+          }
+          throw new Error(data.message || 'Could not confirm booking with this gift voucher.');
+        }
+        setIsPaying(false);
+        payLock.current = false;
+        showTicket(data.booking);
+      } catch (error: any) {
+        payLock.current = false;
+        toast({
+          title: "Gift Voucher Error",
+          description: error.message || "Could not confirm booking with this gift voucher.",
+          variant: "destructive",
+        });
+        setIsPaying(false);
+      }
+      return;
+    }
+
     if (operator !== "tnm" && operator !== "airtel" && operator !== "bank") {
       toast({
         title: "Choose how to pay",
-        description: "Select TNM Mpamba, Airtel Money, or Bank Transfer.",
+        description: "Select TNM Mpamba, Airtel Money, Bank Transfer, or Gift Voucher.",
         variant: "destructive",
       });
       return;
@@ -569,13 +591,9 @@ function BookingContent() {
         if (response.status === 403 && (data.blocked || String(data.error || data.message).includes("Blocked"))) {
           const blockedMsg = data.error || data.message || "You Have Been Blocked From Using Lauryn Beauty Studio";
           setFailureMessage(blockedMsg);
-          toast({
-            title: "Access Restricted",
-            description: blockedMsg,
-            variant: "destructive",
-          });
           setIsPaying(false);
           payLock.current = false;
+          router.push("/blocked");
           return;
         }
         throw new Error(data.message || 'Failed to start the payment.');
@@ -796,6 +814,8 @@ function BookingContent() {
           accountBooking={accountBooking}
           operator={operator}
           setOperator={setOperator}
+          voucherCode={voucherCode}
+          setVoucherCode={setVoucherCode}
           payerNumber={payerNumber}
           setPayerNumber={setPayerNumber}
           failureMessage={failureMessage}

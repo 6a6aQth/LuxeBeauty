@@ -1,22 +1,13 @@
 /**
  * GET /api/slots?date=YYYY-MM-DD
  *
- * Returns the available slots for a specific date, including the 08:00 overflow slot
- * (FR-33 / 25.0) when every regular slot on that date has at least one successful booking.
- *
- * Response shape:
- *   {
- *     slots: string[],           // all slots available to book on that date
- *     overflowIncluded: boolean, // true when "08:00" is in the list
- *   }
- *
+ * Returns the available slots for a specific date.
  * "Available" means: defined for that weekday, NOT in UnavailableDate.timeSlots,
  * and NOT already held by a successful or unexpired-pending booking.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getSlotsForDate, OVERFLOW_SLOT } from '@/lib/time-slots';
-import { isOverflowSlotAvailable } from '@/lib/payments';
+import { getSlotsForDate } from '@/lib/time-slots';
 import { heldBookingWhere } from '@/lib/slots';
 
 export async function GET(req: NextRequest) {
@@ -33,8 +24,7 @@ export async function GET(req: NextRequest) {
     // All regular slots for this weekday
     const regularSlots = getSlotsForDate(date);
     if (regularSlots.length === 0) {
-      // Sunday or invalid — no slots
-      return NextResponse.json({ slots: [], overflowIncluded: false });
+      return NextResponse.json({ slots: [] });
     }
 
     // Manually blocked slots from admin
@@ -51,25 +41,13 @@ export async function GET(req: NextRequest) {
     });
     const heldSlotSet = new Set(heldBookings.map((b) => b.timeSlot));
 
-    // Filter regular slots
-    const availableRegular = regularSlots.filter(
+    const slots = regularSlots.filter(
       (slot) => !heldSlotSet.has(slot) && !manuallyBlocked.includes(slot)
     );
 
-    // Check overflow slot (08:00): available only when ALL regular slots are fully booked
-    let overflowIncluded = false;
-    if (!manuallyBlocked.includes(OVERFLOW_SLOT) && !heldSlotSet.has(OVERFLOW_SLOT)) {
-      overflowIncluded = await isOverflowSlotAvailable(dateParam);
-    }
-
-    const slots = overflowIncluded
-      ? [OVERFLOW_SLOT, ...availableRegular]
-      : availableRegular;
-
-    return NextResponse.json({ slots, overflowIncluded });
+    return NextResponse.json({ slots });
   } catch (error) {
     console.error('[api/slots] error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }
-

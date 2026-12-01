@@ -2,9 +2,10 @@ import { after, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { getSessionUser } from "@/lib/auth/session"
 import { canonicalPhone } from "@/lib/phone"
+import { findBlockedPhoneMatch, BLOCKED_MESSAGE } from "@/lib/blocked-phone"
 import { reconcile, startPayment } from "@/lib/payments"
 import { sumServicePrices } from "@/lib/service-total"
-import { getSlotsForDate, OVERFLOW_SLOT } from "@/lib/time-slots"
+import { getSlotsForDate } from "@/lib/time-slots"
 import type { MobileOperator } from "@/lib/mobile-money"
 
 export const maxDuration = 60
@@ -73,17 +74,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, message: "That phone number format is not okay." }, { status: 400 })
     }
 
-    // Guest booking guard (FR-31 / Subtask 23.7)
-    const customerProfile = await prisma.customerProfile.findUnique({
-      where: { phone },
-    })
-    if (customerProfile?.blocked) {
+    // Booking guard (FR-31): check both booking details phone and payment-rail phone
+    // against blocked CustomerProfile rows and BlockedPhone rows BEFORE creating any DB entries.
+    const isBlocked = await findBlockedPhoneMatch([phone, mobile])
+    if (isBlocked) {
       return NextResponse.json(
         {
           ok: false,
           blocked: true,
-          error: "You Have Been Blocked From Using Lauryn Beauty Studio",
-          message: "You Have Been Blocked From Using Lauryn Beauty Studio",
+          error: BLOCKED_MESSAGE,
+          message: BLOCKED_MESSAGE,
         },
         { status: 403 }
       )
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
     const timeSlot = String(formData.timeSlot ?? "")
     if (date && timeSlot) {
       const possibleSlots = getSlotsForDate(new Date(date))
-      if (!possibleSlots.includes(timeSlot) && timeSlot !== OVERFLOW_SLOT) {
+      if (!possibleSlots.includes(timeSlot)) {
         return NextResponse.json(
           { ok: false, message: `The time slot ${timeSlot} is not available for ${date}.` },
           { status: 400 },

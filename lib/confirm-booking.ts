@@ -3,7 +3,7 @@ import { logPaymentEvent } from "@/lib/paymentLogger"
 import { sendBookingSMS } from "@/lib/sms"
 import { sendStudioBookingEmail, sendTicketEmail } from "@/lib/ticket-email"
 import { amountForMethod, formatMwk } from "@/lib/money"
-import { formatTime, OVERFLOW_SLOT } from "@/lib/time-slots"
+import { formatTime } from "@/lib/time-slots"
 import { getExpectedPaymentAmount } from "@/lib/payments"
 
 export async function confirmPaidBooking(bookingId: string) {
@@ -31,7 +31,6 @@ export async function confirmPaidBooking(bookingId: string) {
     select: { id: true, name: true },
   })
   const serviceNames = fresh.services.map((id) => services.find((service) => service.id === id)?.name ?? id)
-  const isEarlyAccess = fresh.timeSlot === OVERFLOW_SLOT
   const amount = await getExpectedPaymentAmount({
     method: fresh.payment?.method ?? "mobile",
     booking: {
@@ -43,14 +42,12 @@ export async function confirmPaidBooking(bookingId: string) {
   const visitDate = formatVisitDate(fresh.date)
   const visitTime = formatTime(fresh.timeSlot)
   const serviceList = serviceNames.filter(Boolean).join(", ")
-  const feeLabel = isEarlyAccess
-    ? `${formatMwk(amount)} (Paid in full - Early Access)`
-    : `${formatMwk(amount)} (Paid)`
+  const feeLabel = `${formatMwk(amount)} (Paid)`
   const sms = [
     "Lauryn Luxe booking confirmed.",
     `Ticket: ${fresh.reference}`,
     `Date: ${visitDate}`,
-    `Time: ${visitTime}${isEarlyAccess ? " (Early Access)" : ""}`,
+    `Time: ${visitTime}`,
     `Services: ${serviceList || "See your ticket"}`,
     `Payment: ${feeLabel}`,
     "Show this ticket at the studio.",

@@ -1,5 +1,4 @@
 import { Resend } from "resend"
-import { formatMwk } from "@/lib/money"
 import { formatTime } from "@/lib/time-slots"
 import { format, parseISO } from "date-fns"
 
@@ -8,6 +7,13 @@ const FROM = "Lauryn Luxe Beauty Studio <noreply@laurynbeautystudio.com>"
 const STUDIO_PHONE = "0997940419"
 const STUDIO_WHATSAPP = "https://wa.me/265997940419"
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://uat.laurynbeautystudio.com"
+
+const blush = "#f4c6d4"
+const cardBg = "#121214"
+const innerBg = "#1b1b1e"
+const border = "#27272a"
+const muted = "#a1a1aa"
+const subtle = "#71717a"
 
 export interface ReminderBooking {
   name: string
@@ -19,94 +25,128 @@ export interface ReminderBooking {
   fee?: string
 }
 
-// ─── Shared styles ────────────────────────────────────────────────────────────
-const baseStyles = `
-  body { margin:0; padding:0; background:#0b0b0b; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; }
-  .wrap { max-width:520px; margin:0 auto; padding:40px 20px; }
-  .card { background:#141414; border:1px solid #2a2a2a; border-radius:20px; overflow:hidden; }
-  .top-bar { height:3px; background:linear-gradient(90deg,transparent,#f4c6d4,#e8a8bc,#f4c6d4,transparent); }
-  .body { padding:36px 32px 32px; text-align:center; }
-  .logo-top { font-family:Georgia,serif; font-size:12px; letter-spacing:5px; color:#a1a1aa; text-transform:uppercase; }
-  .logo-script { font-family:Georgia,serif; font-style:italic; font-size:30px; color:#f4c6d4; margin:2px 0 3px; line-height:1; }
-  .logo-sub { font-size:8px; letter-spacing:4px; color:#71717a; text-transform:uppercase; }
-  .greeting { font-size:15px; color:#a1a1aa; margin:28px 0 6px; }
-  .title { font-family:Georgia,serif; font-size:22px; color:#ffffff; font-weight:normal; margin:0 0 24px; line-height:1.3; }
-  .detail-box { background:#1c1c1e; border:1px solid #2c2c2e; border-radius:14px; padding:20px 20px; margin:0 0 22px; text-align:left; }
-  .detail-row { display:flex; justify-content:space-between; align-items:baseline; padding:7px 0; border-bottom:1px solid #2a2a2a; font-size:13px; }
-  .detail-row:last-child { border-bottom:none; padding-bottom:0; }
-  .detail-label { color:#71717a; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; }
-  .detail-value { color:#ffffff; font-weight:500; text-align:right; max-width:60%; }
-  .notice { background:rgba(244,198,212,0.08); border:1px solid rgba(244,198,212,0.2); border-radius:12px; padding:14px 16px; font-size:13px; color:#f4c6d4; line-height:1.6; margin:0 0 24px; }
-  .btn { display:inline-block; background:#ffffff; color:#000000; text-decoration:none; font-weight:700; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; padding:14px 30px; border-radius:999px; }
-  .footer { font-size:11px; color:#52525b; margin-top:28px; line-height:1.6; text-align:center; }
-  .bottom-bar { height:3px; background:linear-gradient(90deg,transparent,#f4c6d4,#e8a8bc,#f4c6d4,transparent); }
-`
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+}
 
 // ─── MORNING REMINDER ─────────────────────────────────────────────────────────
 export function buildMorningEmail(b: ReminderBooking) {
   const timeLabel = formatTime(b.timeSlot)
   const dateLabel = format(parseISO(b.date), "EEEE, d MMMM yyyy")
-  const serviceList = b.services.join(", ") || "Your selected services"
+  const firstName = b.name.split(" ")[0] || b.name
+  const services = b.services.filter(Boolean)
+  const ticketUrl = `${SITE_URL}/booking/confirmation?ticketId=${encodeURIComponent(b.reference)}`
+
+  const serviceRows = (services.length > 0 ? services : ["Studio appointment"])
+    .map(
+      (service) => `
+        <tr>
+          <td style="padding:0 0 8px 0;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.45;color:#f4f0ea;">
+            ${escapeHtml(service)}
+          </td>
+        </tr>`,
+    )
+    .join("")
 
   const html = `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><style>${baseStyles}</style></head>
-<body>
-<div class="wrap">
-  <div class="card">
-    <div class="top-bar"></div>
-    <div class="body">
-      <div class="logo-top">Lauryn</div>
-      <div class="logo-script">luxe</div>
-      <div class="logo-sub">Beauty&nbsp;&nbsp;Studio</div>
-
-      <p class="greeting">Good morning, ${b.name.split(" ")[0]} 🌸</p>
-      <h1 class="title">Your appointment is today.</h1>
-
-      <div class="detail-box">
-        <div class="detail-row">
-          <span class="detail-label">Date</span>
-          <span class="detail-value">${dateLabel}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Time</span>
-          <span class="detail-value">${timeLabel}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Services</span>
-          <span class="detail-value">${serviceList}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Ticket</span>
-          <span class="detail-value" style="font-family:monospace;font-size:12px;color:#f4c6d4;">${b.reference}</span>
-        </div>
-      </div>
-
-      <div class="notice">
-        Please arrive a few minutes early so we can begin right on time.
-        If you need to reach us, call or WhatsApp <strong>${STUDIO_PHONE}</strong>.
-      </div>
-
-      <a href="${SITE_URL}/booking/confirmation?ticketId=${b.reference}" class="btn">View My Ticket</a>
-
-      <p class="footer">
-        Lauryn Luxe Beauty Studio &bull; Blantyre, Malawi<br>
-        ${STUDIO_PHONE} &bull; <a href="${STUDIO_WHATSAPP}" style="color:#f4c6d4;text-decoration:none;">WhatsApp</a>
-      </p>
+<html lang="en">
+  <body style="margin:0;padding:0;background:#070708;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+      Good morning ${escapeHtml(firstName)} — your Lauryn Luxe appointment is today at ${escapeHtml(timeLabel)}.
     </div>
-    <div class="bottom-bar"></div>
-  </div>
-</div>
-</body>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070708;">
+      <tr>
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:${cardBg};border:1px solid ${border};border-radius:28px;overflow:hidden;">
+            <tr>
+              <td style="background:#0b0b0c;padding:36px 32px 26px 32px;text-align:center;">
+                <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.42em;color:#a8a29e;">ESTD — 2022</p>
+                <p style="margin:14px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;letter-spacing:0.22em;color:#f4f0ea;">LAURYN</p>
+                <p style="margin:2px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:32px;font-style:italic;color:${blush};">luxe</p>
+                <p style="margin:8px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:9px;letter-spacing:0.38em;color:#71717a;">BEAUTY STUDIO</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="height:2px;background:${blush};font-size:0;line-height:0;">&nbsp;</td>
+            </tr>
+            <tr>
+              <td style="padding:32px 32px 8px 32px;text-align:left;">
+                <p style="margin:0 0 16px 0;">
+                  <span style="display:inline-block;background:rgba(244,198,212,0.14);border:1px solid rgba(244,198,212,0.3);color:${blush};font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.22em;padding:7px 14px;border-radius:999px;">TODAY'S APPOINTMENT</span>
+                </p>
+                <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:28px;line-height:1.2;color:#ffffff;">Good morning, ${escapeHtml(firstName)}.</p>
+                <p style="margin:12px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.65;color:${muted};">
+                  A gentle reminder that your appointment at Lauryn Luxe is today. Please arrive a few minutes early so we can begin right on time.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:22px 32px 8px 32px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td width="58%" valign="top" style="background:${innerBg};border:1px solid ${border};border-radius:16px;padding:16px 16px 14px 16px;">
+                      <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.2em;color:${subtle};">DATE</p>
+                      <p style="margin:8px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.35;color:#ffffff;">${escapeHtml(dateLabel)}</p>
+                    </td>
+                    <td width="14" style="font-size:0;line-height:0;">&nbsp;</td>
+                    <td width="42%" valign="top" style="background:${innerBg};border:1px solid ${border};border-radius:16px;padding:16px 16px 14px 16px;">
+                      <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.2em;color:${subtle};">TIME</p>
+                      <p style="margin:8px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.35;color:#ffffff;">${escapeHtml(timeLabel)}</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 32px 8px 32px;text-align:left;">
+                <p style="margin:0 0 10px 0;font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.2em;color:${subtle};">SERVICES</p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  ${serviceRows}
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:14px 32px 24px 32px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#09090b;border:1px solid ${border};border-radius:18px;">
+                  <tr>
+                    <td style="padding:22px 20px;text-align:center;">
+                      <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.28em;color:#a8a29e;">TICKET</p>
+                      <p style="margin:10px 0 18px 0;font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:0.08em;color:${blush};">${escapeHtml(b.reference)}</p>
+                      <a href="${ticketUrl}" style="display:inline-block;background:${blush};color:#141414;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-weight:bold;letter-spacing:0.18em;padding:12px 26px;border-radius:999px;">
+                        <span style="color:#141414;text-decoration:none;">VIEW MY TICKET</span>
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 32px 30px 32px;text-align:center;">
+                <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:12px;line-height:1.7;color:${subtle};">
+                  Need to reach us? Call or <a href="${STUDIO_WHATSAPP}" style="color:${blush};text-decoration:none;">WhatsApp ${STUDIO_PHONE}</a><br>
+                  Lauryn Luxe Beauty Studio &bull; Blantyre, Malawi
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
 </html>`
 
   const text = [
-    `Good morning, ${b.name.split(" ")[0]}!`,
-    `This is your appointment reminder for today.`,
+    `Good morning, ${firstName}!`,
+    `This is your appointment reminder for today at Lauryn Luxe Beauty Studio.`,
     `Date: ${dateLabel}`,
     `Time: ${timeLabel}`,
-    `Services: ${serviceList}`,
+    `Services: ${services.join(", ") || "Studio appointment"}`,
     `Ticket: ${b.reference}`,
+    `View your ticket: ${ticketUrl}`,
     `Please arrive a few minutes early. Contact us at ${STUDIO_PHONE} if you need anything.`,
     `Lauryn Luxe Beauty Studio, Blantyre, Malawi`,
   ].join("\n\n")
@@ -114,81 +154,7 @@ export function buildMorningEmail(b: ReminderBooking) {
   return { html, text }
 }
 
-// ─── EVENING FOLLOW-UP ────────────────────────────────────────────────────────
-export function buildEveningEmail(b: ReminderBooking) {
-  const timeLabel = formatTime(b.timeSlot)
-  const dateLabel = format(parseISO(b.date), "EEEE, d MMMM yyyy")
-  const serviceList = b.services.join(", ") || "Your selected services"
-  const firstName = b.name.split(" ")[0]
-
-  const html = `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><style>${baseStyles}</style></head>
-<body>
-<div class="wrap">
-  <div class="card">
-    <div class="top-bar"></div>
-    <div class="body">
-      <div class="logo-top">Lauryn</div>
-      <div class="logo-script">luxe</div>
-      <div class="logo-sub">Beauty&nbsp;&nbsp;Studio</div>
-
-      <p class="greeting">Good evening, ${firstName}</p>
-      <h1 class="title">A gentle reminder for<br>tomorrow's appointment.</h1>
-
-      <div class="detail-box">
-        <div class="detail-row">
-          <span class="detail-label">Date</span>
-          <span class="detail-value">${dateLabel}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Time</span>
-          <span class="detail-value">${timeLabel}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Services</span>
-          <span class="detail-value">${serviceList}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Ticket</span>
-          <span class="detail-value" style="font-family:monospace;font-size:12px;color:#f4c6d4;">${b.reference}</span>
-        </div>
-      </div>
-
-      <div class="notice">
-        We look forward to seeing you tomorrow. Rest well tonight —
-        your luxury experience is just hours away. ✨<br><br>
-        Any questions? Reach us on <strong>${STUDIO_PHONE}</strong> or WhatsApp.
-      </div>
-
-      <a href="${SITE_URL}/booking/confirmation?ticketId=${b.reference}" class="btn">View My Ticket</a>
-
-      <p class="footer">
-        Lauryn Luxe Beauty Studio &bull; Blantyre, Malawi<br>
-        ${STUDIO_PHONE} &bull; <a href="${STUDIO_WHATSAPP}" style="color:#f4c6d4;text-decoration:none;">WhatsApp</a>
-      </p>
-    </div>
-    <div class="bottom-bar"></div>
-  </div>
-</div>
-</body>
-</html>`
-
-  const text = [
-    `Good evening, ${firstName}!`,
-    `Just a gentle reminder — your Lauryn Luxe appointment is tomorrow.`,
-    `Date: ${dateLabel}`,
-    `Time: ${timeLabel}`,
-    `Services: ${serviceList}`,
-    `Ticket: ${b.reference}`,
-    `We look forward to seeing you. Contact us at ${STUDIO_PHONE} if you need anything.`,
-    `Lauryn Luxe Beauty Studio, Blantyre, Malawi`,
-  ].join("\n\n")
-
-  return { html, text }
-}
-
-// ─── Send helpers ─────────────────────────────────────────────────────────────
+// ─── Send helper ──────────────────────────────────────────────────────────────
 export async function sendMorningReminder(b: ReminderBooking) {
   const { html, text } = buildMorningEmail(b)
   const firstName = b.name.split(" ")[0]
@@ -201,18 +167,4 @@ export async function sendMorningReminder(b: ReminderBooking) {
     text,
   })
   if (error) throw new Error(`Resend morning reminder failed for ${b.email}: ${error.message}`)
-}
-
-export async function sendEveningReminder(b: ReminderBooking) {
-  const { html, text } = buildEveningEmail(b)
-  const firstName = b.name.split(" ")[0]
-  const timeLabel = formatTime(b.timeSlot)
-  const { error } = await resend.emails.send({
-    from: FROM,
-    to: b.email,
-    subject: `${firstName}, see you tomorrow at ${timeLabel} — Lauryn Luxe`,
-    html,
-    text,
-  })
-  if (error) throw new Error(`Resend evening reminder failed for ${b.email}: ${error.message}`)
 }

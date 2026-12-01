@@ -201,7 +201,7 @@ This file combines the planned development roadmap and the reactive work log (fi
 - [x] 24.3 Extend `GET /api/account/visits` (or add a new endpoint) to return the computed total duration alongside the existing visit data, so the account page does not need to re-fetch the service catalog separately
 - [x] 24.4 Ensure the duration display on the booking form is readable on a narrow phone screen without horizontal scroll (same layout constraint as FR-27 / FR-32)
 
-25.0 8AM Overflow Slot with Full-Payment Gate (generated against SDD v8)
+25.0 8AM Overflow Slot with Full-Payment Gate (generated against SDD v8) [SUPERSEDED BY 27.0]
 - [x] 25.1 Add `"08:00"` as a defined potential overflow slot constant in `lib/time-slots.ts` for Monday–Thursday and Friday (not Saturday); do not include it in the default `getSlotsForDate` output
 - [x] 25.2 Add a server function `isOverflowSlotAvailable(dateStr: string): Promise<boolean>` that counts successful bookings for each regular slot on that date; returns `true` only when every regular slot has at least one successful booking (i.e. all regular slots on that day are fully booked)
 - [x] 25.3 Extend the availability API (`GET /api/unavailable-dates` or a new `GET /api/slots?date=`) to include `"08:00"` in the returned slot list for a date when `isOverflowSlotAvailable` returns true; keep it absent otherwise
@@ -220,6 +220,16 @@ This file combines the planned development roadmap and the reactive work log (fi
 - [ ] 26.7 Set up two cron jobs on cron-job.org: one for `GET /api/reminders/morning` at 06:00 UTC (= 08:00 Blantyre) daily Mon–Sat; one for `GET /api/reminders/evening` at 17:00 UTC (= 19:00 Blantyre) daily Mon–Sat; both pass `Authorization: Bearer <CRON_SECRET>` as a request header
 - [ ] 26.8 Test both endpoints manually (`curl -H "Authorization: Bearer <secret>" https://uat.laurynbeautystudio.com/api/reminders/morning`) and confirm emails arrive; check Vercel function logs for send/skip/error counts
 
+27.0 Morning-Only Reminders, Ticket CTA, 8AM Removal, Guest Phone Blocking & Gift Voucher Booking Rail (generated against SDD v10)
+- [x] 27.1 Delete `app/api/reminders/evening/route.ts` and remove `sendEveningReminder` / evening HTML template from `lib/reminder-email.ts`; update `lib/reminder-email.ts` morning template to fix label-value column alignment (`DATE`, `TIME`, `SERVICES`, `TICKET`) and polish the black-themed luxury styling
+- [x] 27.2 Add a "View My Ticket" CTA button to the customer booking confirmation email in `lib/ticket-email.ts` linking to the customer's ticket confirmation URL (`/booking/confirmation?reference=<reference>`)
+- [x] 27.3 Remove the `08:00` overflow / Early Access slot completely: remove `OVERFLOW_SLOT`, `EARLY_ACCESS_FEE_MWK`, and `isOverflowSlotAvailable` from `lib/time-slots.ts`, `lib/payments.ts`, `app/api/slots/route.ts`, `app/api/unavailable-dates/route.ts`, `app/api/paychangu-checkout/route.ts`, `app/booking/page.tsx`, `app/booking/confirmation/page.tsx`, `components/booking-form.tsx`, and any admin `08:00` toggle; verify existing `08:00` bookings in the DB still display in admin Bookings and customer visit/ticket views
+- [x] 27.4 Add `BlockedPhone` model (`id`, `phone` unique E.164, `note?`, `createdAt`) to `prisma/schema.prisma` and push/migrate schema; create admin API routes (`GET/POST /api/admin/blocked-phones`, `DELETE /api/admin/blocked-phones/[id]`)
+- [x] 27.5 Update `components/admin/users-panel.tsx` to add a top-level "Block Phone Number" form (phone + optional note such as name) and display a list of all blocked signed-in users (`CustomerProfile.blocked = true`) and blocked phone numbers (`BlockedPhone`) with unblock actions
+- [x] 27.6 Update booking payment/checkout guard (`app/api/paychangu-checkout/route.ts` and gift-voucher booking endpoint) so that after proceeding past the studio-policies agreement step, canonical E.164 phones for both the booking details phone and any payment-rail phone are checked against both `CustomerProfile.blocked` and `BlockedPhone`; return HTTP 403 and render the blocked info screen before creating any `Booking` or `Payment` rows
+- [x] 27.7 Add a "Gift Voucher" payment rail on `components/booking-form.tsx` allowing customers to enter a Gift Voucher code (`voucherId`) and confirm their appointment with zero upfront payment; create a server endpoint (`POST /api/bookings/gift-voucher`) that validates `GiftVoucher` exists and `remainingBalance > 0`, checks phone blocks, creates a `successful` `Booking` (`method: "gift_voucher"`, amount `0`) with **no** deduction from `remainingBalance`, and sends the confirmation ticket email/SMS
+- [x] 27.8 Update `app/gift-voucher/[voucherId]/page.tsx` (scanned QR code page) to explain how to use the voucher code on the booking payment screen to reserve an appointment without upfront payment, and clearly state the **15% no-show penalty** policy (deducted manually by admin)
+
 ## Reactive Log
 
 F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is shown (“Appointment confirmed”) and a destructive toast still says “Time Slot Unavailable / The time slot you selected is no longer available.”
@@ -232,6 +242,7 @@ F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is sho
 - Status: Resolved
 
 ## Recent Activity Index
+- 01 Dec 2026 — 27.0 Morning-only reminders, ticket CTA, 8AM removal, guest phone blocking & gift voucher booking rail
 - 29 Nov 2026 — 26.0 Appointment reminder emails (morning + evening cron)
 - 12 Nov 2026 — 25.0 8AM overflow slot with full-payment gate
 - 12 Nov 2026 — 24.0 Service duration display and Total Hours

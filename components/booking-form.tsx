@@ -42,7 +42,6 @@ import { toast } from '@/hooks/use-toast';
 import { sanitizePhoneInput } from '@/lib/phone';
 import { amountForMethod, formatMwk } from '@/lib/money';
 import { localMobileMoneyNumber } from '@/lib/mobile-money';
-import { OVERFLOW_SLOT, EARLY_ACCESS_FEE_MWK } from "@/lib/time-slots";
 import { BookingTicket } from '@/components/booking-ticket';
 
 function CopyAccountNumber({ value }: { value: string }) {
@@ -98,6 +97,8 @@ export function BookingForm({
   accountBooking,
   operator,
   setOperator,
+  voucherCode = "",
+  setVoucherCode,
   payerNumber,
   setPayerNumber,
   failureMessage,
@@ -219,14 +220,14 @@ export function BookingForm({
     (sum, service) => sum + (typeof service.duration === "number" ? service.duration : 0),
     0,
   );
-  const isEarlyAccess = formData.timeSlot === OVERFLOW_SLOT;
-  const earlyAccessFee = isEarlyAccess ? EARLY_ACCESS_FEE_MWK : 0;
-  const fullAmount = runningTotal + earlyAccessFee;
   const payingByBank = operator === "bank";
-  const standardDeposit = amountForMethod(payingByBank ? "bank" : operator);
-  const amountDueNow = isEarlyAccess ? fullAmount : standardDeposit;
-  const bookingFee = formatMwk(amountDueNow);
-  const payerReady = operator === "bank" || (operator != null && localMobileMoneyNumber(payerNumber, operator) != null);
+  const payingByVoucher = operator === "voucher";
+  const amountDueNow = payingByVoucher ? 0 : amountForMethod(payingByBank ? "bank" : operator);
+  const bookingFee = payingByVoucher ? "MWK 0" : formatMwk(amountDueNow);
+  const payerReady =
+    operator === "bank" ||
+    (operator === "voucher" && Boolean(voucherCode.trim())) ||
+    (operator != null && operator !== "voucher" && localMobileMoneyNumber(payerNumber, operator) != null);
   const payerError = operator === "tnm" || operator === "airtel"
     ? payerNumber.trim() && !localMobileMoneyNumber(payerNumber, operator)
       ? "Invalid Phone Format"
@@ -610,14 +611,7 @@ export function BookingForm({
                                 value={slot}
                                 className="focus:bg-brand-pink/10"
                               >
-                                <span className="flex items-center gap-2">
-                                  <span>{formatTime(slot)}</span>
-                                  {slot === OVERFLOW_SLOT && (
-                                    <Badge className="bg-brand-pink/20 text-[#6e243f] border border-brand-pink/30 text-xs px-2 py-0.5 rounded-full font-semibold">
-                                      Early Access (+K{EARLY_ACCESS_FEE_MWK.toLocaleString("en-US")})
-                                    </Badge>
-                                  )}
-                                </span>
+                                {formatTime(slot)}
                               </SelectItem>
                             ))
                           ) : (
@@ -630,23 +624,6 @@ export function BookingForm({
                         </SelectContent>
                       </Select>
                     </div>
-
-                    {isEarlyAccess && (
-                      <div className="rounded-xl border border-brand-pink/30 bg-[#fdf5f8] p-4 text-sm text-[#6e243f]">
-                        <div className="flex items-start gap-2.5">
-                          <span className="text-base leading-none">✨</span>
-                          <div className="space-y-1">
-                            <p className="font-semibold text-[#6e243f]">
-                              VIP Early Access Appointment (8:00 AM)
-                            </p>
-                            <p className="text-xs leading-relaxed text-[#8a3354]">
-                              The 8:00 AM slot opens the studio before standard operating hours exclusively for you. 
-                              Booking this slot requires an extra surcharge of <strong className="font-semibold">{formatMwk(EARLY_ACCESS_FEE_MWK)}</strong> plus the full payment of your selected services upfront.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </div>
 
                   <Textarea
@@ -678,18 +655,11 @@ export function BookingForm({
                   {formData.services.length > 0 && (
                     <div className="sticky bottom-3 z-20 rounded-2xl border border-stone-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm font-medium text-brand-pink">
-                          {isEarlyAccess ? "Total Due Now (Paid in Full)" : "Total"}
-                        </span>
+                        <span className="text-sm font-medium text-brand-pink">Total</span>
                         <span className="break-words font-semibold text-black">
-                          {missingPrice || runningTotal <= 0 ? "—" : formatMwk(amountDueNow)}
+                          {missingPrice || runningTotal <= 0 ? "—" : formatMwk(runningTotal)}
                         </span>
                       </div>
-                      {isEarlyAccess && (
-                        <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-stone-500">
-                          <span>Services ({formatMwk(runningTotal)}) + Early Access ({formatMwk(earlyAccessFee)})</span>
-                        </div>
-                      )}
                       <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-stone-600">
                         <span className="text-stone-500">Total duration</span>
                         <span className="shrink-0 font-medium text-stone-900">
@@ -730,8 +700,7 @@ export function BookingForm({
                   <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-brand-pink" />
                   <p className="text-gray-700">Approve the payment on your phone.</p>
                   <p className="text-sm text-gray-500">
-                    {isEarlyAccess ? `Total amount ${bookingFee} (Paid in full - Early Access).` : `Booking fee ${bookingFee}.`}
-                    {reference ? ` Ticket ${reference}.` : ""} Stay on this page.
+                    Booking fee {bookingFee}.{reference ? ` Ticket ${reference}.` : ""} Stay on this page.
                   </p>
                   {failureMessage ? (
                     <p className="text-sm text-red-600">{failureMessage}</p>
@@ -892,36 +861,21 @@ export function BookingForm({
                     {!isReschedule ? (
                       <>
                         <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 text-xs text-gray-600">
-                          {isEarlyAccess ? (
-                            <div className="space-y-1">
-                              <div className="flex justify-between">
-                                <span>Selected services subtotal:</span>
-                                <span className="font-medium text-gray-900">{formatMwk(runningTotal)}</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Early access surcharge (8:00 AM):</span>
-                                <span className="font-medium text-gray-900">{formatMwk(EARLY_ACCESS_FEE_MWK)}</span>
-                              </div>
-                              <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold text-gray-900">
-                                <span>Total due now (Paid in full):</span>
-                                <span className="text-brand-pink">{bookingFee}</span>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="flex justify-between">
-                              <span>Standard booking deposit:</span>
-                              <span className="font-semibold text-gray-900">{bookingFee}</span>
-                            </div>
-                          )}
+                          <div className="flex justify-between">
+                            <span>{payingByVoucher ? "Due now (Gift Voucher):" : "Standard booking deposit:"}</span>
+                            <span className="font-semibold text-gray-900">
+                              {payingByVoucher ? "MWK 0 (Redeemed at studio)" : bookingFee}
+                            </span>
+                          </div>
                         </div>
                         <p className="text-sm font-medium text-gray-900">
-                          {isEarlyAccess
-                            ? `Pay the full amount of ${bookingFee} with`
+                          {payingByVoucher
+                            ? "Confirm your slot with a Gift Voucher"
                             : payingByBank
                               ? `Transfer ${bookingFee} with`
                               : `Pay the ${bookingFee} booking fee with`}
                         </p>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                           <Button
                             type="button"
                             variant={operator === "tnm" ? "default" : "outline"}
@@ -946,7 +900,30 @@ export function BookingForm({
                           >
                             Bank Transfer
                           </Button>
+                          <Button
+                            type="button"
+                            variant={operator === "voucher" ? "default" : "outline"}
+                            className={`h-auto whitespace-normal py-3 ${operator === "voucher" ? "bg-brand-pink text-white hover:bg-brand-pink/90" : ""}`}
+                            onClick={() => setOperator("voucher")}
+                          >
+                            Gift Voucher
+                          </Button>
                         </div>
+                        {operator === "voucher" ? (
+                          <div className="space-y-2">
+                            <Label htmlFor="voucher-code">Gift Voucher Code</Label>
+                            <Input
+                              id="voucher-code"
+                              placeholder="LB-XXXXXX"
+                              value={voucherCode}
+                              onChange={(event) => setVoucherCode?.(event.target.value.toUpperCase())}
+                              className="font-mono uppercase"
+                            />
+                            <p className="text-xs text-gray-500 leading-relaxed">
+                              Secures your appointment with no upfront payment. Your voucher balance is only redeemed when you visit the studio (a 15% penalty applies for no-shows).
+                            </p>
+                          </div>
+                        ) : null}
                         {operator === "tnm" || operator === "airtel" ? (
                           <div className="space-y-2">
                             <Label htmlFor="payer-number">
@@ -1013,7 +990,13 @@ export function BookingForm({
                       disabled={isPaying || !agreedToTerms || (!isReschedule && (!operator || !payerReady))}
                       className="w-full bg-green-500 text-white hover:bg-green-600"
                     >
-                      {isPaying ? "Processing..." : isReschedule ? "Reschedule Appointment" : "Pay"}
+                      {isPaying
+                        ? "Processing..."
+                        : isReschedule
+                          ? "Reschedule Appointment"
+                          : payingByVoucher
+                            ? "Confirm with Voucher"
+                            : "Pay"}
                     </Button>
                   </div>
                 </div>

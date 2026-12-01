@@ -135,3 +135,11 @@ model GiftVoucherRedemption {
 
   @@index([voucherId, redeemedAt])
 }
+
+/// Guest / arbitrary phone numbers blocked from booking (FR-31).
+model BlockedPhone {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  note      String?
+  createdAt DateTime @default(now())
+}

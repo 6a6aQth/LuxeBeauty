@@ -5,6 +5,7 @@ import { formatTime } from "@/lib/time-slots"
 const resend = new Resend(process.env.RESEND_API_KEY)
 
 export const STUDIO_INBOX = "lambatlauryn@gmail.com"
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://uat.laurynbeautystudio.com"
 
 const cream = "#f6f3ef"
 const ink = "#1c1917"
@@ -215,6 +216,11 @@ function ticketHtml(booking: {
                       <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.28em;color:#a8a29e;">TICKET</p>
                       <p style="margin:10px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:18px;letter-spacing:0.08em;color:${blush};">${escapeHtml(booking.ticketId)}</p>
                       <p style="margin:12px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.5;color:#d6d3d1;">Show this at the studio.</p>
+                      ${
+                        booking.studio
+                          ? ""
+                          : `<p style="margin:18px 0 0 0;"><a href="${SITE_URL}/booking/confirmation?ticketId=${encodeURIComponent(booking.ticketId)}" style="display:inline-block;background:${blush};color:#1c1917;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-weight:bold;letter-spacing:0.18em;padding:12px 26px;border-radius:999px;"><span style="color:#1c1917;text-decoration:none;">VIEW MY TICKET</span></a></p>`
+                      }
                     </td>
                   </tr>
                 </table>

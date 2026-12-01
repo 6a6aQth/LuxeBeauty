@@ -160,12 +160,18 @@ export default function VoucherDetailsPage({
               </div>
               <div className="space-y-1">
                 <h2 className="text-base sm:text-lg font-semibold text-white">
-                  Important: Book Your Studio Appointment in Advance
+                  How to Book &amp; Studio No-Show Policy
                 </h2>
                 <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed max-w-2xl">
-                  To redeem your gift voucher, please contact the studio at least{" "}
-                  <strong className="text-pink-300 font-semibold">24 hours in advance</strong> to reserve your appointment slot.
-                  Quote your Voucher ID (<span className="font-mono text-white font-medium">{data.voucherId}</span>) when reserving.
+                  To reserve your appointment, select your services and time on our booking page and choose{" "}
+                  <strong className="text-pink-300 font-semibold">Gift Voucher</strong> at payment — enter your Voucher ID (
+                  <span className="font-mono text-white font-medium">{data.voucherId}</span>) to confirm your slot with{" "}
+                  <strong className="text-white font-medium">no upfront payment</strong>. Your voucher balance is only redeemed at the studio (or contact us at least{" "}
+                  <strong className="text-pink-300 font-semibold">24 hours in advance</strong> for assistance).
+                </p>
+                <p className="text-xs text-amber-200/90 leading-relaxed max-w-2xl pt-1">
+                  <strong>No-Show Policy:</strong> If you book an appointment using this gift voucher and fail to attend without notice,{" "}
+                  <strong>15% of the gift voucher value</strong> will be deducted as a penalty fee.
                 </p>
               </div>
             </div>
