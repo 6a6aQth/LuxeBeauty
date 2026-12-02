@@ -18,7 +18,7 @@ import {
   type Method,
 } from "@/lib/paychangu-direct"
 
-class SlotTaken extends Error {}
+class SlotTaken extends Error { }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -72,14 +72,14 @@ export interface StartBookingInput {
 
 export type StartResult =
   | {
-      ok: true
-      chargeId: string
-      reference: string
-      method: Method
-      expiresAt: string
-      amount: number
-      account?: { bank: string; name: string; number: string }
-    }
+    ok: true
+    chargeId: string
+    reference: string
+    method: Method
+    expiresAt: string
+    amount: number
+    account?: { bank: string; name: string; number: string }
+  }
   | { ok: false; message: string }
 
 type PaymentWithBooking = Prisma.PaymentGetPayload<{ include: { booking: true } }>
@@ -252,12 +252,12 @@ export async function startPayment(input: StartBookingInput): Promise<StartResul
     isBank(method)
       ? initiateBankTransfer({ chargeId, amount, ...customer })
       : initiateMobileMoney({
-          chargeId,
-          mobileLocal: local!,
-          operatorRefId: operatorRefId!,
-          amount,
-          ...customer,
-        })
+        chargeId,
+        mobileLocal: local!,
+        operatorRefId: operatorRefId!,
+        amount,
+        ...customer,
+      })
 
   let result = await initiate()
   if (result.outcome === "rate_limited") {
