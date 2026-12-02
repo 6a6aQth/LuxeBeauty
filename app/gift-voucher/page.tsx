@@ -31,7 +31,7 @@ export default function GiftVoucherHubPage() {
   // Flow & Payment states
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  
+
   // Pending payment state
   const [paymentState, setPaymentState] = useState<{
     voucherId: string
@@ -403,11 +403,10 @@ export default function GiftVoucherHubPage() {
                         <button
                           type="button"
                           onClick={() => setOperator("tnm")}
-                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${
-                            operator === "tnm"
+                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${operator === "tnm"
                               ? "bg-pink-500/10 border-pink-500 text-white"
                               : "bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white"
-                          }`}
+                            }`}
                         >
                           <span className="text-sm font-semibold">TNM Mpamba</span>
                         </button>
@@ -415,11 +414,10 @@ export default function GiftVoucherHubPage() {
                         <button
                           type="button"
                           onClick={() => setOperator("airtel")}
-                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${
-                            operator === "airtel"
+                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${operator === "airtel"
                               ? "bg-pink-500/10 border-pink-500 text-white"
                               : "bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white"
-                          }`}
+                            }`}
                         >
                           <span className="text-sm font-semibold">Airtel Money</span>
                         </button>
@@ -427,11 +425,10 @@ export default function GiftVoucherHubPage() {
                         <button
                           type="button"
                           onClick={() => setOperator("bank")}
-                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${
-                            operator === "bank"
+                          className={`p-3 rounded-xl border text-center flex items-center justify-center transition ${operator === "bank"
                               ? "bg-pink-500/10 border-pink-500 text-white"
                               : "bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white"
-                          }`}
+                            }`}
                         >
                           <span className="text-sm font-semibold">Bank Transfer</span>
                         </button>

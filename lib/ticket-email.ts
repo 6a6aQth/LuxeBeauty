@@ -173,11 +173,10 @@ function ticketHtml(booking: {
                 </p>
                 <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.15;color:${ink};">${booking.studio ? "An appointment was just booked" : "Your appointment is set"}</p>
                 <p style="margin:14px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:${stone};">
-                  ${
-                    booking.studio
-                      ? `${escapeHtml(booking.name)} booked an appointment. Phone ${escapeHtml(booking.studio.phone)}. Email ${escapeHtml(booking.studio.email)}.`
-                      : `Hi ${escapeHtml(booking.name)}, your appointment at Lauryn Luxe is booked. Keep this note and show it at the studio.`
-                  }
+                  ${booking.studio
+      ? `${escapeHtml(booking.name)} booked an appointment. Phone ${escapeHtml(booking.studio.phone)}. Email ${escapeHtml(booking.studio.email)}.`
+      : `Hi ${escapeHtml(booking.name)}, your appointment at Lauryn Luxe is booked. Keep this note and show it at the studio.`
+    }
                 </p>
               </td>
             </tr>
@@ -220,11 +219,10 @@ function ticketHtml(booking: {
                       <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.28em;color:#a8a29e;">TICKET</p>
                       <p style="margin:10px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:18px;letter-spacing:0.08em;color:${blush};">${escapeHtml(booking.ticketId)}</p>
                       <p style="margin:12px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.5;color:#d6d3d1;">Show this at the studio.</p>
-                      ${
-                        booking.studio
-                          ? ""
-                          : `<p style="margin:18px 0 0 0;"><a href="${SITE_URL}/booking/confirmation?ticketId=${encodeURIComponent(booking.ticketId)}" style="display:inline-block;background:${blush};color:#1c1917;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-weight:bold;letter-spacing:0.18em;padding:12px 26px;border-radius:999px;"><span style="color:#1c1917;text-decoration:none;">VIEW TICKET</span></a></p>`
-                      }
+                      ${booking.studio
+      ? ""
+      : `<p style="margin:18px 0 0 0;"><a href="${SITE_URL}/booking/confirmation?ticketId=${encodeURIComponent(booking.ticketId)}" style="display:inline-block;background:${blush};color:#1c1917;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-weight:bold;letter-spacing:0.18em;padding:12px 26px;border-radius:999px;"><span style="color:#1c1917;text-decoration:none;">VIEW TICKET</span></a></p>`
+    }
                     </td>
                   </tr>
                 </table>
