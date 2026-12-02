@@ -11,8 +11,7 @@ import {
   type Method,
 } from "@/lib/paychangu-direct"
 import { logPaymentEvent } from "@/lib/paymentLogger"
-
-export const MIN_VOUCHER_AMOUNT_MWK = 100
+import { MIN_VOUCHER_AMOUNT_MWK } from "@/lib/money"
 
 function methodFor(operator: string): Method {
   if (operator === "bank") return "bank_transfer"

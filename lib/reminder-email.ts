@@ -6,7 +6,11 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 const FROM = "Lauryn Luxe Beauty Studio <noreply@laurynbeautystudio.com>"
 const STUDIO_PHONE = "0997940419"
 const STUDIO_WHATSAPP = "https://wa.me/265997940419"
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://uat.laurynbeautystudio.com"
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_ENV === "production"
+    ? "https://laurynbeautystudio.com"
+    : "https://uat.laurynbeautystudio.com")
 
 const blush = "#f4c6d4"
 const cardBg = "#121214"

@@ -24,7 +24,7 @@ export const VoucherTicketFace = forwardRef<HTMLDivElement, { details: VoucherDe
     return (
       <div
         ref={ref}
-        className="relative w-full max-w-[440px] overflow-hidden rounded-3xl shadow-2xl"
+        className="relative w-[440px] max-w-full overflow-hidden rounded-3xl shadow-2xl"
         style={{
           background: "linear-gradient(160deg, #1a0a10 0%, #2d1020 40%, #1a0a10 100%)",
           border: "1px solid rgba(244,198,212,0.25)",
@@ -42,19 +42,17 @@ export const VoucherTicketFace = forwardRef<HTMLDivElement, { details: VoucherDe
         <div className="px-7 pt-8 pb-7 text-center space-y-5">
 
           {/* Studio Logo — inline luxury typography */}
-          <div className="text-center space-y-0.5">
-            <div
-              className="text-[11px] tracking-[0.45em] font-light text-pink-200/70 uppercase"
-            >
+          <div className="text-center">
+            <div className="text-[11px] tracking-[0.45em] font-light text-pink-200/70 uppercase">
               Lauryn
             </div>
             <div
-              className="text-[32px] leading-none font-serif italic tracking-wide"
+              className="mt-1 text-[32px] leading-[1.2] font-serif italic tracking-wide"
               style={{ color: "#f4c6d4" }}
             >
               luxe
             </div>
-            <div className="text-[8px] tracking-[0.35em] text-pink-200/50 uppercase">
+            <div className="mt-2 text-[8px] tracking-[0.35em] text-pink-200/50 uppercase">
               Beauty&nbsp;&nbsp;Studio
             </div>
           </div>
@@ -220,7 +218,7 @@ export function VoucherTicket({ details }: { details: VoucherDetails }) {
   const ticketRef = useRef<HTMLDivElement>(null)
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="w-full flex flex-col items-center">
       <VoucherTicketFace ref={ticketRef} details={details} />
       <div className="mt-6 flex justify-center">
         <Button

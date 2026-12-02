@@ -10,10 +10,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LuxuryMark } from "@/components/luxury-mark"
 import { VoucherTicket } from "@/components/voucher-ticket"
-import { formatMwk } from "@/lib/money"
+import { formatMwk, MIN_VOUCHER_AMOUNT_MWK } from "@/lib/money"
 import { Gift, Search, Building2, Smartphone, CheckCircle2, AlertCircle } from "lucide-react"
 
-const MIN_AMOUNT = 100
+const MIN_AMOUNT = MIN_VOUCHER_AMOUNT_MWK
 
 export default function GiftVoucherHubPage() {
   const router = useRouter()
@@ -23,7 +23,8 @@ export default function GiftVoucherHubPage() {
   const [recipientEmail, setRecipientEmail] = useState("")
   const [purchaserName, setPurchaserName] = useState("")
   const [message, setMessage] = useState("")
-  const [amount, setAmount] = useState<number>(MIN_AMOUNT)
+  const [amountInput, setAmountInput] = useState<string>(MIN_AMOUNT.toLocaleString("en-US"))
+  const amount = Number(amountInput.replace(/,/g, "")) || 0
   const [operator, setOperator] = useState<"tnm" | "airtel" | "bank">("tnm")
   const [mobile, setMobile] = useState("")
 
@@ -317,30 +318,17 @@ export default function GiftVoucherHubPage() {
                       </Label>
                       <Input
                         id="amount"
-                        type="number"
-                        min={MIN_AMOUNT}
-                        step={1000}
-                        value={amount}
-                        onChange={(e) => setAmount(Number(e.target.value))}
+                        type="text"
+                        inputMode="numeric"
+                        placeholder={MIN_AMOUNT.toLocaleString("en-US")}
+                        value={amountInput}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/[^\d]/g, "")
+                          setAmountInput(digits ? Number(digits).toLocaleString("en-US") : "")
+                        }}
                         required
                         className="bg-neutral-950 border-neutral-800 text-white text-lg font-semibold"
                       />
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {[1_000, 5_000, 10_000, 50_000, 100_000].map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setAmount(preset)}
-                            className={`text-xs px-2.5 py-1 rounded-md border transition ${
-                              amount === preset
-                                ? "bg-pink-500/20 border-pink-500/40 text-pink-300"
-                                : "bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white"
-                            }`}
-                          >
-                            {formatMwk(preset)}
-                          </button>
-                        ))}
-                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -453,12 +441,12 @@ export default function GiftVoucherHubPage() {
                     {operator !== "bank" && (
                       <div className="space-y-2">
                         <Label htmlFor="mobile" className="text-xs uppercase tracking-wider text-neutral-400">
-                          {operator === "tnm" ? "TNM Mpamba Number (08...)" : "Airtel Money Number (09...)"} *
+                          Phone Number *
                         </Label>
                         <Input
                           id="mobile"
                           type="tel"
-                          placeholder={operator === "tnm" ? "0881234567" : "0991234567"}
+                          placeholder={operator === "tnm" ? "08XXXXXXXX" : "09XXXXXXXX"}
                           value={mobile}
                           onChange={(e) => setMobile(e.target.value)}
                           required

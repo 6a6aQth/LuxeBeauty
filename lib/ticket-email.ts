@@ -5,7 +5,11 @@ import { formatTime } from "@/lib/time-slots"
 const resend = new Resend(process.env.RESEND_API_KEY)
 
 export const STUDIO_INBOX = "lambatlauryn@gmail.com"
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://uat.laurynbeautystudio.com"
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_ENV === "production"
+    ? "https://laurynbeautystudio.com"
+    : "https://uat.laurynbeautystudio.com")
 
 const cream = "#f6f3ef"
 const ink = "#1c1917"
