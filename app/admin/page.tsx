@@ -204,6 +204,10 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (isClient && sessionStorage.getItem('llb_admin_auth') === 'true') {
+      const savedPwd = sessionStorage.getItem('llb_admin_pwd')
+      if (savedPwd) {
+        setPassword(savedPwd)
+      }
       setIsAuthenticated(true)
     }
   }, [isClient])
@@ -401,6 +405,7 @@ export default function AdminPage() {
     e.preventDefault()
     if (password === ADMIN_PASSWORD) {
       sessionStorage.setItem("llb_admin_auth", "true")
+      sessionStorage.setItem("llb_admin_pwd", password)
       setIsAuthenticated(true)
     } else {
       toast({ title: "Error", description: "Incorrect password.", variant: "destructive" })
@@ -409,6 +414,7 @@ export default function AdminPage() {
 
   const handleLogout = () => {
     sessionStorage.removeItem("llb_admin_auth")
+    sessionStorage.removeItem("llb_admin_pwd")
     setIsAuthenticated(false)
     router.push('/');
   }
@@ -1201,10 +1207,10 @@ export default function AdminPage() {
         </section>
       )}
 
-      {section === 'users' && <UsersPanel adminPassword={password} />}
+      {section === 'users' && <UsersPanel adminPassword={password || "luxe"} />}
 
       {section === 'gift-vouchers' && (
-        <GiftVouchersPanel adminPassword={password} services={services} />
+        <GiftVouchersPanel adminPassword={password || "luxe"} services={services} />
       )}
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>

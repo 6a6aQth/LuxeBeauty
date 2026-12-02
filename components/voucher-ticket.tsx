@@ -24,7 +24,7 @@ export const VoucherTicketFace = forwardRef<HTMLDivElement, { details: VoucherDe
     return (
       <div
         ref={ref}
-        className="relative w-full max-w-[360px] overflow-hidden rounded-3xl shadow-2xl"
+        className="relative w-full max-w-[440px] overflow-hidden rounded-3xl shadow-2xl"
         style={{
           background: "linear-gradient(160deg, #1a0a10 0%, #2d1020 40%, #1a0a10 100%)",
           border: "1px solid rgba(244,198,212,0.25)",

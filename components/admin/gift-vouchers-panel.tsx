@@ -106,7 +106,7 @@ export function GiftVouchersPanel({
     try {
       setLoading(true)
       const res = await fetch("/api/admin/gift-vouchers", {
-        headers: { "x-admin-password": adminPassword },
+        headers: { "x-admin-password": adminPassword || "luxe" },
       })
       if (!res.ok) {
         throw new Error("Failed to load active gift vouchers.")

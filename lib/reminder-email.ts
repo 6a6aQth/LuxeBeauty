@@ -117,7 +117,7 @@ export function buildMorningEmail(b: ReminderBooking) {
                       <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:10px;letter-spacing:0.28em;color:#a8a29e;">TICKET</p>
                       <p style="margin:10px 0 18px 0;font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:0.08em;color:${blush};">${escapeHtml(b.reference)}</p>
                       <a href="${ticketUrl}" style="display:inline-block;background:${blush};color:#141414;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-weight:bold;letter-spacing:0.18em;padding:12px 26px;border-radius:999px;">
-                        <span style="color:#141414;text-decoration:none;">VIEW MY TICKET</span>
+                        <span style="color:#141414;text-decoration:none;">VIEW TICKET</span>
                       </a>
                     </td>
                   </tr>

@@ -44,10 +44,6 @@ export default function VoucherDetailsPage({
   const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<VoucherData | null>(null)
 
-  // Resend email state
-  const [resending, setResending] = useState(false)
-  const [resendFeedback, setResendFeedback] = useState<{ ok: boolean; msg: string } | null>(null)
-
   useEffect(() => {
     async function fetchVoucher() {
       try {
@@ -70,24 +66,6 @@ export default function VoucherDetailsPage({
       fetchVoucher()
     }
   }, [voucherId])
-
-  const handleResendEmail = async () => {
-    if (!data?.voucherId) return
-    setResending(true)
-    setResendFeedback(null)
-    try {
-      const res = await fetch(`/api/gift-vouchers/${data.voucherId}/resend`, {
-        method: "POST",
-      })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error || "Failed to resend email")
-      setResendFeedback({ ok: true, msg: json.message || "Voucher email sent to recipient!" })
-    } catch (err: any) {
-      setResendFeedback({ ok: false, msg: err.message || "Failed to deliver email" })
-    } finally {
-      setResending(false)
-    }
-  }
 
   if (loading) {
     return (
@@ -209,24 +187,6 @@ export default function VoucherDetailsPage({
                 createdAt: data.createdAt,
               }}
             />
-
-            {/* Quick Resend Email Action */}
-            <div className="mt-4 w-full max-w-[340px] text-center">
-              <button
-                type="button"
-                disabled={resending}
-                onClick={handleResendEmail}
-                className="inline-flex items-center gap-2 text-xs text-neutral-400 hover:text-pink-300 transition py-1 disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${resending ? "animate-spin" : ""}`} />
-                {resending ? "Dispatching email..." : "Resend voucher email to recipient"}
-              </button>
-              {resendFeedback && (
-                <p className={`text-xs mt-1.5 ${resendFeedback.ok ? "text-emerald-400" : "text-red-400"}`}>
-                  {resendFeedback.msg}
-                </p>
-              )}
-            </div>
           </div>
 
           {/* Right Column: Balance Overview & Redemption History */}

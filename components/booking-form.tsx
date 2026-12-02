@@ -563,7 +563,7 @@ export function BookingForm({
                           >
                             <CalendarIcon className="mr-2 h-4 w-4" />
                             {date ? (
-                              format(date, "PPP")
+                              format(date, "MMM d, yyyy")
                             ) : (
                               <span>Pick a date</span>
                             )}

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { MoreVertical, ShieldAlert, ShieldCheck, Trash2, Ban, PhoneOff } from "lucide-react"
+import { MoreVertical, ShieldAlert, ShieldCheck, Trash2, Ban, PhoneOff, ChevronDown, ChevronUp } from "lucide-react"
 import { LuxuryMark } from "@/components/luxury-mark"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -44,6 +44,7 @@ export function UsersPanel({ adminPassword = "luxe" }: { adminPassword?: string 
   const [blockPhoneInput, setBlockPhoneInput] = useState("")
   const [blockNoteInput, setBlockNoteInput] = useState("")
   const [blockingPhone, setBlockingPhone] = useState(false)
+  const [guestModerationOpen, setGuestModerationOpen] = useState(false)
   const [failed, setFailed] = useState(false)
   const [accountToDelete, setAccountToDelete] = useState<AccountRow | null>(null)
   const [actionInProgress, setActionInProgress] = useState<string | null>(null)
@@ -261,109 +262,129 @@ export function UsersPanel({ adminPassword = "luxe" }: { adminPassword?: string 
         </p>
       </div>
 
-      {/* Block Guest / Phone Number Control */}
-      <div className="rounded-3xl border border-stone-200 bg-white p-5 sm:p-6 space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.26em] text-stone-400">Guest Moderation</p>
-            <h2 className="mt-1 font-serif text-xl text-stone-900">Block a Phone Number</h2>
-            <p className="mt-1 text-xs text-stone-500">
-              Block any phone number (including guests without an account) from booking or paying.
-            </p>
-          </div>
-          <PhoneOff className="h-5 w-5 text-red-500 shrink-0 mt-1" />
-        </div>
-        <form onSubmit={handleBlockPhoneSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Input
-            type="tel"
-            placeholder="Phone (e.g. 0881234567)"
-            value={blockPhoneInput}
-            onChange={(e) => setBlockPhoneInput(e.target.value)}
-            required
-          />
-          <Input
-            type="text"
-            placeholder="Optional note (e.g. name or reason)"
-            value={blockNoteInput}
-            onChange={(e) => setBlockNoteInput(e.target.value)}
-          />
-          <Button
-            type="submit"
-            disabled={blockingPhone || !blockPhoneInput.trim()}
-            className="bg-stone-900 text-white hover:bg-stone-800"
-          >
-            {blockingPhone ? "Blocking…" : "Block Phone Number"}
-          </Button>
-        </form>
-      </div>
-
-      {/* Blocked Users & Phone Numbers Overview */}
-      {(blockedAccounts.length > 0 || blockedPhones.length > 0) && (
-        <div className="rounded-3xl border border-red-200 bg-red-50/40 p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.26em] text-red-500">Restricted Access</p>
-              <h2 className="mt-1 font-serif text-xl text-stone-900">
-                Blocked Users &amp; Phone Numbers ({blockedAccounts.length + blockedPhones.length})
-              </h2>
+      {/* Expandable Guest Phone Blocking & Blocked List */}
+      <div className="rounded-3xl border border-stone-200 bg-white overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setGuestModerationOpen((prev) => !prev)}
+          className="flex w-full items-center justify-between gap-4 px-5 py-4 sm:px-6 text-left hover:bg-stone-50/70 transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <PhoneOff className="h-5 w-5 text-red-500 shrink-0" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-serif text-lg text-stone-900">Phone Blocking &amp; Blocked List</h2>
+                {(blockedAccounts.length + blockedPhones.length) > 0 && (
+                  <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 text-xs">
+                    {blockedAccounts.length + blockedPhones.length} blocked
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs text-stone-500 truncate">
+                Block guest phone numbers or view and unblock restricted users.
+              </p>
             </div>
           </div>
-          <ul className="divide-y divide-red-100 rounded-2xl border border-red-100 bg-white">
-            {blockedAccounts.map((acc) => (
-              <li key={`acc-${acc.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-stone-900">{acc.name}</span>
-                    <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 text-[10px]">
-                      Account
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-stone-500">{acc.phone} · {acc.email}</p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleUnblock(acc)}
-                  disabled={actionInProgress === acc.id}
-                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                >
-                  <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
-                  Unblock
-                </Button>
-              </li>
-            ))}
-            {blockedPhones.map((entry) => (
-              <li key={`phone-${entry.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-medium text-stone-900">{entry.phone}</span>
-                    <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 text-[10px]">
-                      Phone Block
-                    </Badge>
-                  </div>
-                  {entry.note ? (
-                    <p className="text-xs text-stone-600 mt-0.5">{entry.note}</p>
-                  ) : (
-                    <p className="text-xs text-stone-400 mt-0.5">No note</p>
-                  )}
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleUnblockPhone(entry)}
-                  disabled={actionInProgress === entry.id}
-                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                >
-                  <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
-                  Unblock
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+          {guestModerationOpen ? (
+            <ChevronUp className="h-4 w-4 text-stone-400 shrink-0" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-stone-400 shrink-0" />
+          )}
+        </button>
+
+        {guestModerationOpen && (
+          <div className="border-t border-stone-100 p-5 sm:p-6 space-y-5 bg-stone-50/40">
+            <form onSubmit={handleBlockPhoneSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Input
+                type="tel"
+                placeholder="Phone (e.g. 0881234567)"
+                value={blockPhoneInput}
+                onChange={(e) => setBlockPhoneInput(e.target.value)}
+                required
+                className="bg-white"
+              />
+              <Input
+                type="text"
+                placeholder="Optional note (e.g. name or reason)"
+                value={blockNoteInput}
+                onChange={(e) => setBlockNoteInput(e.target.value)}
+                className="bg-white"
+              />
+              <Button
+                type="submit"
+                disabled={blockingPhone || !blockPhoneInput.trim()}
+                className="bg-stone-900 text-white hover:bg-stone-800"
+              >
+                {blockingPhone ? "Blocking…" : "Block Phone Number"}
+              </Button>
+            </form>
+
+            {(blockedAccounts.length > 0 || blockedPhones.length > 0) ? (
+              <div className="space-y-2.5">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-red-500 font-medium">
+                  Restricted Access ({blockedAccounts.length + blockedPhones.length})
+                </p>
+                <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white max-h-72 overflow-y-auto">
+                  {blockedAccounts.map((acc) => (
+                    <li key={`acc-${acc.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-stone-900">{acc.name}</span>
+                          <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 text-[10px]">
+                            Account
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-stone-500">{acc.phone} · {acc.email}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleUnblock(acc)}
+                        disabled={actionInProgress === acc.id}
+                        className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                      >
+                        <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
+                        Unblock
+                      </Button>
+                    </li>
+                  ))}
+                  {blockedPhones.map((entry) => (
+                    <li key={`phone-${entry.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm font-medium text-stone-900">{entry.phone}</span>
+                          <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 text-[10px]">
+                            Phone Block
+                          </Badge>
+                        </div>
+                        {entry.note ? (
+                          <p className="text-xs text-stone-600 mt-0.5">{entry.note}</p>
+                        ) : (
+                          <p className="text-xs text-stone-400 mt-0.5">No note</p>
+                        )}
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleUnblockPhone(entry)}
+                        disabled={actionInProgress === entry.id}
+                        className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                      >
+                        <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
+                        Unblock
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="text-xs text-stone-500">No blocked accounts or phone numbers yet.</p>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="overflow-x-auto rounded-3xl border border-stone-200 bg-white">
         {failed ? (
