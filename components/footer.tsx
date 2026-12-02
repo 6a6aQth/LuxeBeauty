@@ -25,6 +25,7 @@ export default function Footer() {
               <li><Link href="/about" className="hover:text-pink-400">About Us</Link></li>
               <li><Link href="/services" className="hover:text-pink-400">Services</Link></li>
               <li><Link href="/booking" className="hover:text-pink-400">Book Now</Link></li>
+              <li><Link href="/gift-voucher" className="hover:text-pink-400">Gift Voucher</Link></li>
               <li><Link href="/contact" className="hover:text-pink-400">Contact</Link></li>
             </ul>
           </div>
@@ -47,7 +48,7 @@ export default function Footer() {
               </a>
               <div className="flex items-center justify-center md:justify-start space-x-2">
                  <PhoneIcon className="h-5 w-5" />
-                 <span>0997940419 / 0890000069</span>
+                 <span>0997940419</span>
               </div>
             </div>
           </div>

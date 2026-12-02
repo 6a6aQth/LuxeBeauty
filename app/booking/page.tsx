@@ -17,7 +17,7 @@ import { MultiStepLoader } from "@/components/ui/multi-step-loader"
 import { BookingForm } from "@/components/booking-form"
 import useSWR from 'swr';
 import { authClient } from "@/lib/auth/client"
-import { DEPOSIT_AMOUNT_MWK, formatMwk } from "@/lib/money"
+import { amountForMethod, formatMwk } from "@/lib/money"
 import { LuxuryMark } from "@/components/luxury-mark"
 import { localMobileMoneyNumber, type MobileOperator } from "@/lib/mobile-money"
 import type { TicketDetails } from "@/components/booking-ticket"
@@ -31,7 +31,7 @@ const loadingStates = [
 
 const PENDING_CHARGE_KEY = "lauryn-luxe-pending-charge"
 
-type PayMethod = MobileOperator | "bank"
+type PayMethod = MobileOperator | "bank" | "voucher"
 
 type BankDetails = {
   bank: string
@@ -115,6 +115,7 @@ function BookingContent() {
   const [reference, setReference] = useState("")
   const submitToken = useRef("")
   const [payerNumber, setPayerNumber] = useState('')
+  const [voucherCode, setVoucherCode] = useState('')
   const [chargeId, setChargeId] = useState('')
   const [failureMessage, setFailureMessage] = useState('')
   const [allowRetry, setAllowRetry] = useState(true)
@@ -303,7 +304,9 @@ function BookingContent() {
     const fullyBlockedDates: Date[] = [];
 
     for (const dateStr of allDates) {
-      const allPossibleSlots = getSlotsForDate(parseISO(dateStr));
+      const d = parseISO(dateStr);
+      if (!isValid(d)) continue;
+      const allPossibleSlots = getSlotsForDate(d);
       if (allPossibleSlots.length === 0) continue;
 
       const isMorningBlocked = allPossibleSlots.every(slot =>
@@ -311,10 +314,7 @@ function BookingContent() {
       );
 
       if (isMorningBlocked) {
-        const d = parseISO(dateStr);
-        if (isValid(d)) {
-          fullyBlockedDates.push(d);
-        }
+        fullyBlockedDates.push(d);
       }
     }
 
@@ -436,11 +436,16 @@ function BookingContent() {
     services: string[]
     reference?: string
     ticketId?: string
+    method?: string
+    amount?: number
   }) => {
     clearPendingCharge();
     submitToken.current = "";
     const ticket = booking.reference || booking.ticketId || "";
-    const fee = `${formatMwk(DEPOSIT_AMOUNT_MWK)} (Paid)`
+    const paid = typeof booking.amount === "number" ? booking.amount : amountForMethod(booking.method);
+    const fee = booking.method === "gift_voucher"
+      ? "Gift Voucher (No upfront charge)"
+      : `${formatMwk(paid)} (Paid)`;
     sessionStorage.setItem('lauryn-luxe-booking', JSON.stringify({
       ticketId: ticket,
       reference: ticket,
@@ -482,10 +487,65 @@ function BookingContent() {
       return;
     }
 
+    if (operator === "voucher") {
+      const code = voucherCode.trim().toUpperCase();
+      if (!code) {
+        toast({
+          title: "Gift Voucher Code",
+          description: "Enter your Gift Voucher code to continue.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (payLock.current) return;
+      payLock.current = true;
+      setIsPaying(true);
+      setFailureMessage('');
+      try {
+        const token = submitToken.current || crypto.randomUUID();
+        submitToken.current = token;
+        const response = await fetch('/api/bookings/gift-voucher', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            formData,
+            useSession: accountBooking || Boolean(session?.user),
+            voucherCode: code,
+            submitToken: token,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok || !data.booking) {
+          submitToken.current = "";
+          if (response.status === 403 && (data.blocked || String(data.error || data.message).includes("Blocked"))) {
+            const blockedMsg = data.error || data.message || "You Have Been Blocked From Using Lauryn Beauty Studio";
+            setFailureMessage(blockedMsg);
+            setIsPaying(false);
+            payLock.current = false;
+            router.push("/blocked");
+            return;
+          }
+          throw new Error(data.message || 'Could not confirm booking with this gift voucher.');
+        }
+        setIsPaying(false);
+        payLock.current = false;
+        showTicket(data.booking);
+      } catch (error: any) {
+        payLock.current = false;
+        toast({
+          title: "Gift Voucher Error",
+          description: error.message || "Could not confirm booking with this gift voucher.",
+          variant: "destructive",
+        });
+        setIsPaying(false);
+      }
+      return;
+    }
+
     if (operator !== "tnm" && operator !== "airtel" && operator !== "bank") {
       toast({
         title: "Choose how to pay",
-        description: "Select TNM Mpamba, Airtel Money, or Bank Transfer.",
+        description: "Select TNM Mpamba, Airtel Money, Bank Transfer, or Gift Voucher.",
         variant: "destructive",
       });
       return;
@@ -528,6 +588,14 @@ function BookingContent() {
       const data = await response.json();
       if (!response.ok || !data.ok || !data.chargeId) {
         submitToken.current = "";
+        if (response.status === 403 && (data.blocked || String(data.error || data.message).includes("Blocked"))) {
+          const blockedMsg = data.error || data.message || "You Have Been Blocked From Using Lauryn Beauty Studio";
+          setFailureMessage(blockedMsg);
+          setIsPaying(false);
+          payLock.current = false;
+          router.push("/blocked");
+          return;
+        }
         throw new Error(data.message || 'Failed to start the payment.');
       }
       const details: BankDetails | null = data.account?.number
@@ -588,6 +656,7 @@ function BookingContent() {
       services: string[]
       reference?: string
       method?: string
+      amount?: number
     }
   }) => {
     if (data.expiresAt) setPaymentExpiresAt(data.expiresAt);
@@ -745,6 +814,8 @@ function BookingContent() {
           accountBooking={accountBooking}
           operator={operator}
           setOperator={setOperator}
+          voucherCode={voucherCode}
+          setVoucherCode={setVoucherCode}
           payerNumber={payerNumber}
           setPayerNumber={setPayerNumber}
           failureMessage={failureMessage}

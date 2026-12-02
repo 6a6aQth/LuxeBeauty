@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { getSessionUser } from "@/lib/auth/session"
 import { canonicalPhone } from "@/lib/phone"
+import { findBlockedPhoneMatch, BLOCKED_MESSAGE } from "@/lib/blocked-phone"
 import { reconcile, startPayment } from "@/lib/payments"
 import { sumServicePrices } from "@/lib/service-total"
 import { getSlotsForDate } from "@/lib/time-slots"
@@ -52,6 +53,17 @@ export async function POST(req: Request) {
       if (!profile) {
         return NextResponse.json({ ok: false, message: "Finish your account details before booking." }, { status: 409 })
       }
+      if (profile.blocked) {
+        return NextResponse.json(
+          {
+            ok: false,
+            blocked: true,
+            error: "You Have Been Blocked From Using Lauryn Beauty Studio",
+            message: "You Have Been Blocked From Using Lauryn Beauty Studio",
+          },
+          { status: 403 }
+        )
+      }
       formData.name = profile.name
       formData.email = profile.email
       formData.phone = profile.phone
@@ -60,6 +72,21 @@ export async function POST(req: Request) {
     const phone = canonicalPhone(String(formData.phone ?? ""))
     if (!phone) {
       return NextResponse.json({ ok: false, message: "That phone number format is not okay." }, { status: 400 })
+    }
+
+    // Booking guard (FR-31): check both booking details phone and payment-rail phone
+    // against blocked CustomerProfile rows and BlockedPhone rows BEFORE creating any DB entries.
+    const isBlocked = await findBlockedPhoneMatch([phone, mobile])
+    if (isBlocked) {
+      return NextResponse.json(
+        {
+          ok: false,
+          blocked: true,
+          error: BLOCKED_MESSAGE,
+          message: BLOCKED_MESSAGE,
+        },
+        { status: 403 }
+      )
     }
 
     const date = String(formData.date ?? "")

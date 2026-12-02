@@ -1,11 +1,21 @@
-/** Booking fee for mobile money and bank transfer. Service prices on the form are a guide. */
-export const FIXED_AMOUNT_MWK = 10000
+const isProd = process.env.NEXT_PUBLIC_VERCEL_ENV === "production"
 
-/** Same fee for every method. Kept so older call sites stay on this one figure. */
-export const DEPOSIT_AMOUNT_MWK = FIXED_AMOUNT_MWK
+/** Mobile money booking fee (MWK 10,000 on production/main, MWK 100 on UAT/local). */
+export const MOBILE_AMOUNT_MWK = isProd ? 10_000 : 100
 
-/** Bank transfer uses the same fee. Amount checks compare against this, not a stored column. */
-export const BANK_TRANSFER_AMOUNT_MWK = FIXED_AMOUNT_MWK
+/** Bank transfer booking fee (MWK 10,000 on production/main, MWK 1,000 on UAT/local). */
+export const BANK_TRANSFER_AMOUNT_MWK = isProd ? 10_000 : 1000
+
+/** Gift voucher minimum purchase amount (MWK 250,000 on production/main, MWK 100 on UAT/local). */
+export const MIN_VOUCHER_AMOUNT_MWK = isProd ? 250_000 : 100
+
+/** Mobile-money fee. Kept so older call sites stay on the mobile figure. */
+export const DEPOSIT_AMOUNT_MWK = MOBILE_AMOUNT_MWK
+
+export function amountForMethod(method: string | null | undefined): number {
+  if (method === "bank" || method === "bank_transfer") return BANK_TRANSFER_AMOUNT_MWK
+  return MOBILE_AMOUNT_MWK
+}
 
 export function formatMwk(amount: number): string {
   return `MWK ${Math.round(amount).toLocaleString("en-US")}`

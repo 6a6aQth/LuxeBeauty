@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -26,7 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { Calendar as CalendarIcon, Check, Copy } from "lucide-react";
+import { Calendar as CalendarIcon, Check, Copy, Gift, Ban } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,7 +40,7 @@ import { StudioPoliciesContent } from "@/components/studio-policies";
 import useSWR from 'swr';
 import { toast } from '@/hooks/use-toast';
 import { sanitizePhoneInput } from '@/lib/phone';
-import { DEPOSIT_AMOUNT_MWK, formatMwk } from '@/lib/money';
+import { amountForMethod, formatMwk } from '@/lib/money';
 import { localMobileMoneyNumber } from '@/lib/mobile-money';
 import { BookingTicket } from '@/components/booking-ticket';
 
@@ -60,6 +61,18 @@ function CopyAccountNumber({ value }: { value: string }) {
       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
     </button>
   );
+}
+
+function formatServiceDuration(minutesTotal: number): string {
+  if (minutesTotal < 60) {
+    return `${minutesTotal} min`;
+  }
+  const hours = Math.floor(minutesTotal / 60);
+  const minutes = minutesTotal % 60;
+  if (minutes === 0) {
+    return `${hours} hr`;
+  }
+  return `${hours} hr ${minutes} min`;
 }
 
 export function BookingForm({
@@ -84,6 +97,8 @@ export function BookingForm({
   accountBooking,
   operator,
   setOperator,
+  voucherCode = "",
+  setVoucherCode,
   payerNumber,
   setPayerNumber,
   failureMessage,
@@ -201,9 +216,18 @@ export function BookingForm({
     (sum, service) => sum + (service.price != null && service.price > 0 ? service.price : 0),
     0,
   );
-  const bookingFee = formatMwk(DEPOSIT_AMOUNT_MWK);
+  const totalDuration = selectedServices.reduce(
+    (sum, service) => sum + (typeof service.duration === "number" ? service.duration : 0),
+    0,
+  );
   const payingByBank = operator === "bank";
-  const payerReady = operator === "bank" || (operator != null && localMobileMoneyNumber(payerNumber, operator) != null);
+  const payingByVoucher = operator === "voucher";
+  const amountDueNow = payingByVoucher ? 0 : amountForMethod(payingByBank ? "bank" : operator);
+  const bookingFee = payingByVoucher ? "MWK 0" : formatMwk(amountDueNow);
+  const payerReady =
+    operator === "bank" ||
+    (operator === "voucher" && Boolean(voucherCode.trim())) ||
+    (operator != null && operator !== "voucher" && localMobileMoneyNumber(payerNumber, operator) != null);
   const payerError = operator === "tnm" || operator === "airtel"
     ? payerNumber.trim() && !localMobileMoneyNumber(payerNumber, operator)
       ? "Invalid Phone Format"
@@ -326,11 +350,39 @@ export function BookingForm({
               {step === "form" ? (
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {accountBooking ? (
-                    <div className="rounded-md border border-stone-200 bg-stone-950 px-4 py-3 text-sm text-white">
-                      <p className="text-[11px] uppercase tracking-[0.18em] text-brand-pink">Booking as</p>
-                      <p className="mt-1 font-medium">{formData.name}</p>
-                      <p className="text-white/70">{formData.email}</p>
-                      <p className="text-white/70">{formData.phone}</p>
+                    <div className="space-y-3">
+                      <div className="rounded-md border border-stone-200 bg-stone-950 px-4 py-3 text-sm text-white">
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-brand-pink">Booking as</p>
+                        <p className="mt-1 font-medium">{formData.name}</p>
+                        <p className="text-white/70">{formData.email}</p>
+                        <p className="text-white/70">{formData.phone}</p>
+                      </div>
+
+                      {/* Gift Voucher Action Card for logged-in sessions (FR-30 / SDD 22.14) */}
+                      <Link
+                        href="/gift-voucher"
+                        className="flex items-center justify-between p-3.5 rounded-xl border border-pink-200/80 bg-gradient-to-r from-pink-50/80 via-white to-pink-50/40 hover:border-pink-300 transition group shadow-xs"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-pink-100 flex items-center justify-center text-pink-700 group-hover:scale-105 transition">
+                            <Gift className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-stone-900 flex items-center gap-1.5">
+                              Buy a Gift Voucher
+                              <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-pink-200/60 text-pink-800">
+                                New
+                              </span>
+                            </p>
+                            <p className="text-[11px] text-stone-500">
+                              Gift luxury appointments to friends and loved ones
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs text-pink-700 font-medium group-hover:translate-x-0.5 transition">
+                          Explore →
+                        </span>
+                      </Link>
                     </div>
                   ) : (
                     <>
@@ -511,7 +563,7 @@ export function BookingForm({
                           >
                             <CalendarIcon className="mr-2 h-4 w-4" />
                             {date ? (
-                              format(date, "PPP")
+                              format(date, "MMM d, yyyy")
                             ) : (
                               <span>Pick a date</span>
                             )}
@@ -608,6 +660,12 @@ export function BookingForm({
                           {missingPrice || runningTotal <= 0 ? "—" : formatMwk(runningTotal)}
                         </span>
                       </div>
+                      <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-stone-600">
+                        <span className="text-stone-500">Total duration</span>
+                        <span className="shrink-0 font-medium text-stone-900">
+                          {formatServiceDuration(totalDuration)}
+                        </span>
+                      </div>
                       {missingPrice ? (
                         <p className="mt-1 text-sm text-red-600">A selected service has no price yet.</p>
                       ) : null}
@@ -641,7 +699,9 @@ export function BookingForm({
                 <div className="space-y-4 text-center">
                   <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-brand-pink" />
                   <p className="text-gray-700">Approve the payment on your phone.</p>
-                  <p className="text-sm text-gray-500">Booking fee {bookingFee}.{reference ? ` Ticket ${reference}.` : ""} Stay on this page.</p>
+                  <p className="text-sm text-gray-500">
+                    Booking fee {bookingFee}.{reference ? ` Ticket ${reference}.` : ""} Stay on this page.
+                  </p>
                   {failureMessage ? (
                     <p className="text-sm text-red-600">{failureMessage}</p>
                   ) : null}
@@ -782,14 +842,40 @@ export function BookingForm({
 
                   <div className="space-y-3">
                     {failureMessage ? (
-                      <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{failureMessage}</p>
+                      <div className={`rounded-xl border p-4 text-sm ${
+                        failureMessage.toLowerCase().includes("blocked")
+                          ? "border-red-300 bg-red-50 text-red-900 shadow-sm"
+                          : "border-red-200 bg-red-50 text-red-700"
+                      }`}>
+                        <div className="flex items-center gap-2 font-medium">
+                          <Ban className="h-4 w-4 text-red-600 shrink-0" />
+                          <span>{failureMessage}</span>
+                        </div>
+                        {failureMessage.toLowerCase().includes("blocked") ? (
+                          <p className="mt-1 text-xs text-red-700 pl-6">
+                            Appointments cannot be scheduled for this profile or phone number.
+                          </p>
+                        ) : null}
+                      </div>
                     ) : null}
                     {!isReschedule ? (
                       <>
+                        <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 text-xs text-gray-600">
+                          <div className="flex justify-between">
+                            <span>{payingByVoucher ? "Due now (Gift Voucher):" : "Standard booking deposit:"}</span>
+                            <span className="font-semibold text-gray-900">
+                              {payingByVoucher ? "MWK 0 (Redeemed at studio)" : bookingFee}
+                            </span>
+                          </div>
+                        </div>
                         <p className="text-sm font-medium text-gray-900">
-                          {payingByBank ? `Transfer ${bookingFee} with` : `Pay the ${bookingFee} booking fee with`}
+                          {payingByVoucher
+                            ? "Confirm your slot with a Gift Voucher"
+                            : payingByBank
+                              ? `Transfer ${bookingFee} with`
+                              : `Pay the ${bookingFee} booking fee with`}
                         </p>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                           <Button
                             type="button"
                             variant={operator === "tnm" ? "default" : "outline"}
@@ -814,7 +900,30 @@ export function BookingForm({
                           >
                             Bank Transfer
                           </Button>
+                          <Button
+                            type="button"
+                            variant={operator === "voucher" ? "default" : "outline"}
+                            className={`h-auto whitespace-normal py-3 ${operator === "voucher" ? "bg-brand-pink text-white hover:bg-brand-pink/90" : ""}`}
+                            onClick={() => setOperator("voucher")}
+                          >
+                            Gift Voucher
+                          </Button>
                         </div>
+                        {operator === "voucher" ? (
+                          <div className="space-y-2">
+                            <Label htmlFor="voucher-code">Gift Voucher Code</Label>
+                            <Input
+                              id="voucher-code"
+                              placeholder="LB-XXXXXX"
+                              value={voucherCode}
+                              onChange={(event) => setVoucherCode?.(event.target.value.toUpperCase())}
+                              className="font-mono uppercase"
+                            />
+                            <p className="text-xs text-gray-500 leading-relaxed">
+                              Secures your appointment with no upfront payment. Your voucher balance is only redeemed when you visit the studio (a 15% penalty applies for no-shows).
+                            </p>
+                          </div>
+                        ) : null}
                         {operator === "tnm" || operator === "airtel" ? (
                           <div className="space-y-2">
                             <Label htmlFor="payer-number">
@@ -881,7 +990,13 @@ export function BookingForm({
                       disabled={isPaying || !agreedToTerms || (!isReschedule && (!operator || !payerReady))}
                       className="w-full bg-green-500 text-white hover:bg-green-600"
                     >
-                      {isPaying ? "Processing..." : isReschedule ? "Reschedule Appointment" : "Pay"}
+                      {isPaying
+                        ? "Processing..."
+                        : isReschedule
+                          ? "Reschedule Appointment"
+                          : payingByVoucher
+                            ? "Confirm with Voucher"
+                            : "Pay"}
                     </Button>
                   </div>
                 </div>

@@ -36,6 +36,7 @@ import { PlusCircle, Edit, Trash2, Search } from 'lucide-react'
 import { AdminShell } from '@/components/admin/admin-shell'
 import { OverviewChart } from '@/components/admin/overview-chart'
 import { UsersPanel } from '@/components/admin/users-panel'
+import { GiftVouchersPanel } from '@/components/admin/gift-vouchers-panel'
 import type { AdminSectionId } from '@/components/admin/admin-nav'
 import {
   Select,
@@ -203,6 +204,10 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (isClient && sessionStorage.getItem('llb_admin_auth') === 'true') {
+      const savedPwd = sessionStorage.getItem('llb_admin_pwd')
+      if (savedPwd) {
+        setPassword(savedPwd)
+      }
       setIsAuthenticated(true)
     }
   }, [isClient])
@@ -400,6 +405,7 @@ export default function AdminPage() {
     e.preventDefault()
     if (password === ADMIN_PASSWORD) {
       sessionStorage.setItem("llb_admin_auth", "true")
+      sessionStorage.setItem("llb_admin_pwd", password)
       setIsAuthenticated(true)
     } else {
       toast({ title: "Error", description: "Incorrect password.", variant: "destructive" })
@@ -408,6 +414,7 @@ export default function AdminPage() {
 
   const handleLogout = () => {
     sessionStorage.removeItem("llb_admin_auth")
+    sessionStorage.removeItem("llb_admin_pwd")
     setIsAuthenticated(false)
     router.push('/');
   }
@@ -1200,7 +1207,11 @@ export default function AdminPage() {
         </section>
       )}
 
-      {section === 'users' && <UsersPanel />}
+      {section === 'users' && <UsersPanel adminPassword={password || "luxe"} />}
+
+      {section === 'gift-vouchers' && (
+        <GiftVouchersPanel adminPassword={password || "luxe"} services={services} />
+      )}
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent key={selectedDate?.toISOString() || 'default'} className="rounded-2xl border-[#f3d0db] [border-top-color:#e7b4c4]">

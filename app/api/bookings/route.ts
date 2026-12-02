@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
       orderBy: {
         createdAt: 'desc',
       },
+      include: referenceFilter ? { payment: { select: { method: true, ids: true } } } : undefined,
     });
 
     if (referenceFilter && bookings.length > 0) {
@@ -58,8 +59,17 @@ export async function GET(req: NextRequest) {
         return acc;
       }, {} as Record<string, string>);
 
+      const bookingWithPayment = booking as typeof booking & {
+        payment?: { method: string; ids: unknown } | null;
+      };
+      const paymentIds = bookingWithPayment.payment?.ids as { amount?: number } | null | undefined;
+      const paidAmount = typeof paymentIds?.amount === 'number' ? paymentIds.amount : undefined;
+
       const updatedBooking = {
         ...booking,
+        payment: bookingWithPayment.payment
+          ? { method: bookingWithPayment.payment.method, amount: paidAmount }
+          : null,
         services: serviceIds,
         serviceNames: serviceIds.map(id => {
           const service = services.find(s => s.id === id);
@@ -82,6 +92,25 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => null);
+    const phoneInput = body?.phone || body?.formData?.phone;
+    if (phoneInput) {
+      const canonical = canonicalPhone(String(phoneInput));
+      if (canonical) {
+        const profile = await prisma.customerProfile.findUnique({
+          where: { phone: canonical },
+        });
+        if (profile?.blocked) {
+          return NextResponse.json(
+            { error: "You Have Been Blocked From Using Lauryn Beauty Studio", blocked: true },
+            { status: 403 }
+          );
+        }
+      }
+    }
+  } catch {}
+
   // Booking creation is now handled only after payment verification.
   // This endpoint is disabled to prevent duplicate or unpaid bookings.
   return NextResponse.json({ error: 'Booking creation is disabled. Use payment flow.' }, { status: 403 });

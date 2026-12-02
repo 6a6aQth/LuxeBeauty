@@ -1,9 +1,10 @@
 import { Prisma } from "@prisma/client"
 import prisma from "@/lib/prisma"
 import { confirmPaidBooking } from "@/lib/confirm-booking"
-import { FIXED_AMOUNT_MWK } from "@/lib/money"
+import { amountForMethod } from "@/lib/money"
 import { localMobileMoneyNumber, type MobileOperator } from "@/lib/mobile-money"
 import { heldBookingWhere } from "@/lib/slots"
+import { sumServicePrices } from "@/lib/service-total"
 import {
   TRACK_HOURS,
   getChargeStatus,
@@ -90,25 +91,34 @@ function accountFrom(payment: { method: string; bankDetails: unknown }) {
   return { bank: details.bank ?? "", name: details.name ?? "", number: details.number }
 }
 
+export async function getExpectedPaymentAmount(payment: {
+  method: string
+  booking: {
+    timeSlot: string
+    services: string[]
+  }
+  ids?: any
+}): Promise<number> {
+  if (payment.ids && typeof payment.ids === "object" && typeof payment.ids.amount === "number") {
+    return payment.ids.amount
+  }
+  return amountForMethod(payment.method)
+}
+
 async function openView(payment: PaymentWithBooking): Promise<StartResult> {
+  const amount = await getExpectedPaymentAmount(payment)
   return {
     ok: true,
     chargeId: payment.id,
     reference: payment.booking.reference,
     method: payment.method as Method,
     expiresAt: (payment.booking.expiresAt ?? payment.createdAt).toISOString(),
-    amount: FIXED_AMOUNT_MWK,
+    amount,
     account: accountFrom(payment),
   }
 }
 
 export async function startPayment(input: StartBookingInput): Promise<StartResult> {
-  const amount = FIXED_AMOUNT_MWK
-  if (!Number.isInteger(amount) || amount <= 0) {
-    alertOps("FIXED_AMOUNT_MWK is not a positive integer")
-    return { ok: false, message: GENERIC_START_ERROR }
-  }
-
   let method: Method = "bank_transfer"
   let local: string | null = null
   let operatorRefId: string | null = null
@@ -130,6 +140,18 @@ export async function startPayment(input: StartBookingInput): Promise<StartResul
       alertOps("Mobile money operator list unavailable")
       return { ok: false, message: GENERIC_START_ERROR }
     }
+  }
+
+  const amount = amountForMethod(method)
+  const priced = await sumServicePrices(input.services)
+  if ("message" in priced) {
+    return { ok: false, message: priced.message }
+  }
+  const serviceTotal = priced.total
+
+  if (!Number.isInteger(amount) || amount <= 0) {
+    alertOps("Calculated amount is not a positive integer")
+    return { ok: false, message: GENERIC_START_ERROR }
   }
 
   const existing = await prisma.booking.findUnique({
@@ -162,6 +184,7 @@ export async function startPayment(input: StartBookingInput): Promise<StartResul
           select: { id: true },
         })
         if (clash) throw new SlotTaken()
+
         const booking = await tx.booking.create({
           data: {
             name: input.name,
@@ -187,6 +210,10 @@ export async function startPayment(input: StartBookingInput): Promise<StartResul
             method,
             mobile: local,
             status: "pending",
+            ids: {
+              amount,
+              serviceTotal,
+            },
           },
         })
         return { booking, payment }
@@ -255,7 +282,12 @@ export async function startPayment(input: StartBookingInput): Promise<StartResul
     await prisma.payment.update({
       where: { id: chargeId },
       data: {
-        ids: { ref: result.refId, trace: result.traceId },
+        ids: {
+          ref: result.refId,
+          trace: result.traceId,
+          amount,
+          serviceTotal,
+        },
         bankDetails: result.account
           ? { bank: result.account.bank, name: result.account.name, number: result.account.number }
           : undefined,
@@ -367,8 +399,9 @@ export async function settle(paymentId: string): Promise<void> {
   }
 
   const received = status.amount
-  if (received !== FIXED_AMOUNT_MWK) {
-    const detail = `Expected ${FIXED_AMOUNT_MWK}, got ${received}`
+  const expected = await getExpectedPaymentAmount(payment)
+  if (received !== expected) {
+    const detail = `Expected ${expected}, got ${received}`
     await prisma.$transaction(async (tx) => {
       const hit = await tx.payment.updateMany({
         where: { id: payment.id, status: { in: ["pending", "expired"] } },
@@ -475,10 +508,12 @@ export async function getPaymentView(chargeId: string) {
   if (!payment) return null
 
   const booking = payment.booking
+  const amount = await getExpectedPaymentAmount(payment)
   return {
     status: booking.status,
     paymentStatus: payment.status,
     method: payment.method as Method,
+    amount,
     reference: booking.reference,
     chargeId: payment.id,
     expiresAt: booking.expiresAt?.toISOString() ?? null,
@@ -488,15 +523,16 @@ export async function getPaymentView(chargeId: string) {
     booking:
       booking.status === "successful"
         ? {
-          id: booking.id,
-          name: booking.name,
-          date: booking.date,
-          timeSlot: booking.timeSlot,
-          services: booking.services,
-          reference: booking.reference,
-          method: payment.method,
-          email: booking.email,
-        }
+            id: booking.id,
+            name: booking.name,
+            date: booking.date,
+            timeSlot: booking.timeSlot,
+            services: booking.services,
+            reference: booking.reference,
+            method: payment.method,
+            amount,
+            email: booking.email,
+          }
         : undefined,
   }
 }

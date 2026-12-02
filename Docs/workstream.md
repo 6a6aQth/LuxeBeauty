@@ -168,6 +168,68 @@ This file combines the planned development roadmap and the reactive work log (fi
 - [x] 21.8 Remove 30% discount badge and edit-discount checkbox/label from admin dashboard in `app/admin/page.tsx`
 - [x] 21.9 Remove discount/loyalty fields from `types/types.ts` and mark `discountApplied` in `prisma/schema.prisma` as deprecated/retired
 
+22.0 Gift Voucher System (generated against SDD v8)
+- [x] 22.1 Add `GiftVoucher` and `GiftVoucherRedemption` Prisma models with fields per SDD FR-30 and FM-12; write and run the migration
+- [x] 22.2 Add a `voucherId` generator utility (format `LB-XXXXXX`, collision-safe, stored as unique)
+- [x] 22.3 Add `POST /api/gift-vouchers` — initializes a Direct Charge for the purchase amount (min MWK 100,000), creates a pending `GiftVoucher` row; server enforces the minimum and ignores browser amount
+- [x] 22.4 Add `POST /api/gift-vouchers/confirm` — called by the verify poll after payment succeeds; atomically finalises the `GiftVoucher` row (status → active, sets `paymentRef`) in the same DB transaction as confirm; on failure rolls back; logs a `PaymentEvent`
+- [x] 22.5 Add `GET /api/gift-vouchers/[voucherId]` — public, returns voucher metadata, remaining balance, and full redemption log ordered by `redeemedAt` desc; no auth required
+- [x] 22.6 Add `POST /api/admin/gift-vouchers/[voucherId]/redeem` — admin-only; validates `amountDeducted ≤ remainingBalance` (returns 400 otherwise); accepts either `serviceIds[]` (looks up current prices and names) or a free-form `amount` + mandatory `note`; writes `GiftVoucherRedemption` and decrements `remainingBalance`; sets status to `depleted` when balance reaches zero
+- [x] 22.7 Add `GET /api/admin/gift-vouchers` — admin-only; returns all vouchers with `remainingBalance > 0` ordered by `createdAt` desc
+- [x] 22.8 Build `/gift-voucher` page — two tabs: "Buy a Voucher" (purchaser details form: recipient name, recipient email, optional message, amount input with MWK 100,000 minimum; payment step reusing existing TNM/Airtel/Bank Transfer components) and "Look Up Voucher" (ID input → navigates to `/gift-voucher/[voucherId]`)
+- [x] 22.9 Build `/gift-voucher/[voucherId]` page — public; shows original amount, remaining balance, recipient name, and a dated redemption log (service names, amount deducted, note if any); uses the luxury loading mark while fetching
+- [x] 22.10 Generate a QR code (using `qrcode.react` or equivalent) on the voucher confirmation screen encoding the full `/gift-voucher/[voucherId]` URL; include it in the downloadable voucher ticket PNG and in the recipient email
+- [x] 22.11 Build the downloadable voucher ticket UI (same aesthetic as the booking ticket, using `html2canvas`); show voucher ID, recipient name, original amount, QR code, and studio branding
+- [x] 22.12 Send the voucher ticket email via Resend to `recipientEmail` with voucherId, original amount, recipient name, QR code image, and a link to the lookup page; a failed email does not undo the confirmed voucher
+- [x] 22.13 Add "Gift Voucher" to the footer Quick Links section for all users (guest and signed-in); link to `/gift-voucher`
+- [x] 22.14 When a customer session exists, add a "Gift Voucher" action card in the booking tab area (per the UI screenshot shared); tapping it navigates to `/gift-voucher`
+- [x] 22.15 Add a "Gift Vouchers" section to the admin nav (between Users and Newsletter); list all active vouchers (remaining balance > 0) with voucherId, recipient name, original amount, and remaining balance; each row has an Open action
+- [x] 22.16 Admin voucher detail view: show the full redemption log; provide a "Download Ticket" button (PNG); provide a "Redeem" action that opens a modal with two modes — (a) pick services from the catalog (shows current price, sums automatically) or (b) enter a free-form MWK amount + mandatory note; submit calls the redeem API route; block submit when amount would exceed remaining balance
+
+23.0 Admin User Moderation — Block, Unblock, Delete (generated against SDD v8)
+- [x] 23.1 Add `blocked Boolean @default(false)` to `CustomerProfile` in the Prisma schema; write and run the migration
+- [x] 23.2 Add `POST /api/admin/users/[id]/block` and `POST /api/admin/users/[id]/unblock` — admin-only; set `CustomerProfile.blocked` accordingly; return the updated profile
+- [x] 23.3 Add `DELETE /api/admin/users/[id]` — admin-only; permanently removes the `CustomerProfile` row; does not touch `Booking` rows; returns 204
+- [x] 23.4 In the admin Users section three-dot menu, replace the placeholder (currently "Opening that menu does not block, delete, or change the account") with live actions: Block, Unblock (shown when already blocked), and Delete; wire each to the corresponding API route; show a confirmation dialog before Delete
+- [x] 23.5 In the sign-in flow, after Neon Auth authenticates the user, fetch the matching `CustomerProfile`; if `blocked === true`, do not start a session and render a full-page aesthetic block message: "You Have Been Blocked From Using Lauryn Beauty Studio" (styled on-brand, in the studio's black/pink palette with the logo mark)
+- [x] 23.6 If a currently signed-in user's profile is blocked mid-session, detect this on the next session-guarded API call or account page load and redirect them to the block message page; sign out the session
+- [x] 23.7 In the guest booking confirm route (`POST /api/bookings` or the charge-initialize route), canonicalize the submitted phone, query `CustomerProfile` for a row with that phone and `blocked === true`; if found, return 403 with the block message text before creating any booking or charge; display this message on the booking confirmation and payment screen
+
+24.0 Service Duration Display and Total Hours (generated against SDD v8)
+- [x] 24.1 On the booking form service-selection step, compute the sum of `Service.duration` for all currently selected services; display it below the running cost total formatted as "X hr Y min" (or "X min" when total < 60 min); update reactively as services are toggled
+- [x] 24.2 On the `/account` page, below the Expenditure block, add a "Total Hours at Lauryn" widget; fetch past successful bookings for that phone (Blantyre slot passed) with their `services` id list; resolve each id against the current service catalog to get `duration`; silently skip ids not found in the catalog; sum all durations; display as "X hrs Y min" with a warm aesthetic message (e.g. "You've spent X hrs Y min of luxury with us 💅")
+- [x] 24.3 Extend `GET /api/account/visits` (or add a new endpoint) to return the computed total duration alongside the existing visit data, so the account page does not need to re-fetch the service catalog separately
+- [x] 24.4 Ensure the duration display on the booking form is readable on a narrow phone screen without horizontal scroll (same layout constraint as FR-27 / FR-32)
+
+25.0 8AM Overflow Slot with Full-Payment Gate (generated against SDD v8) [SUPERSEDED BY 27.0]
+- [x] 25.1 Add `"08:00"` as a defined potential overflow slot constant in `lib/time-slots.ts` for Monday–Thursday and Friday (not Saturday); do not include it in the default `getSlotsForDate` output
+- [x] 25.2 Add a server function `isOverflowSlotAvailable(dateStr: string): Promise<boolean>` that counts successful bookings for each regular slot on that date; returns `true` only when every regular slot has at least one successful booking (i.e. all regular slots on that day are fully booked)
+- [x] 25.3 Extend the availability API (`GET /api/unavailable-dates` or a new `GET /api/slots?date=`) to include `"08:00"` in the returned slot list for a date when `isOverflowSlotAvailable` returns true; keep it absent otherwise
+- [x] 25.4 On the booking form slot-picker, display `"08:00"` with a distinctive "Early Access" label or badge when it appears in the slot list; it must not appear at all (not greyed out) when the condition is not met
+- [x] 25.5 On the server checkout route, when `timeSlot === "08:00"`, re-validate that `isOverflowSlotAvailable` is still true before creating the booking; reject with a user-friendly error if the condition is no longer met (race condition guard)
+- [x] 25.6 Confirm that the existing payment-amount enforcement (charge = stored service total, FR-01) already satisfies the "full payment required" rule for the 08:00 slot; add a code comment in the checkout route that explicitly documents this constraint for `08:00` bookings; no additional payment logic needed
+
+
+26.0 Appointment Reminder Emails (generated against SDD v9)
+- [ ] 26.1 Add `CRON_SECRET` to environment variables (`.env.local` for dev, Vercel env vars for production); document in `/Docs/Guides/DOCUMENTATION.md`
+- [ ] 26.2 Create `GET /api/reminders/morning` — query all successful bookings for today (Africa/Blantyre date), resolve service names, send a warm morning reminder email via Resend to each booking that has an email field; return `{ sent, skipped, errors }`
+- [ ] 26.3 Create `GET /api/reminders/evening` — same query pattern as morning but send an elegant evening follow-up/reminder email; both routes share auth middleware checking `Authorization: Bearer <CRON_SECRET>`
+- [ ] 26.4 Build the morning reminder email HTML template in `lib/reminder-email.ts` (or inline): dark luxury aesthetic matching the booking ticket email, includes customer name, appointment date/time, services list, studio contact (0997940419); warm and demure tone
+- [ ] 26.5 Build the evening follow-up email HTML template: softer luxury aesthetic, includes appointment time reminder, studio address, what to expect; elegant and brief
+- [ ] 26.6 Add shared cron-auth guard middleware: extract Bearer token from `Authorization` header, compare with `CRON_SECRET`; return 401 if mismatch, 503 if env var missing
+- [ ] 26.7 Set up two cron jobs on cron-job.org: one for `GET /api/reminders/morning` at 06:00 UTC (= 08:00 Blantyre) daily Mon–Sat; one for `GET /api/reminders/evening` at 17:00 UTC (= 19:00 Blantyre) daily Mon–Sat; both pass `Authorization: Bearer <CRON_SECRET>` as a request header
+- [ ] 26.8 Test both endpoints manually (`curl -H "Authorization: Bearer <secret>" https://uat.laurynbeautystudio.com/api/reminders/morning`) and confirm emails arrive; check Vercel function logs for send/skip/error counts
+
+27.0 Morning-Only Reminders, Ticket CTA, 8AM Removal, Guest Phone Blocking & Gift Voucher Booking Rail (generated against SDD v10)
+- [x] 27.1 Delete `app/api/reminders/evening/route.ts` and remove `sendEveningReminder` / evening HTML template from `lib/reminder-email.ts`; update `lib/reminder-email.ts` morning template to fix label-value column alignment (`DATE`, `TIME`, `SERVICES`, `TICKET`) and polish the black-themed luxury styling
+- [x] 27.2 Add a "View My Ticket" CTA button to the customer booking confirmation email in `lib/ticket-email.ts` linking to the customer's ticket confirmation URL (`/booking/confirmation?reference=<reference>`)
+- [x] 27.3 Remove the `08:00` overflow / Early Access slot completely: remove `OVERFLOW_SLOT`, `EARLY_ACCESS_FEE_MWK`, and `isOverflowSlotAvailable` from `lib/time-slots.ts`, `lib/payments.ts`, `app/api/slots/route.ts`, `app/api/unavailable-dates/route.ts`, `app/api/paychangu-checkout/route.ts`, `app/booking/page.tsx`, `app/booking/confirmation/page.tsx`, `components/booking-form.tsx`, and any admin `08:00` toggle; verify existing `08:00` bookings in the DB still display in admin Bookings and customer visit/ticket views
+- [x] 27.4 Add `BlockedPhone` model (`id`, `phone` unique E.164, `note?`, `createdAt`) to `prisma/schema.prisma` and push/migrate schema; create admin API routes (`GET/POST /api/admin/blocked-phones`, `DELETE /api/admin/blocked-phones/[id]`)
+- [x] 27.5 Update `components/admin/users-panel.tsx` to add a top-level "Block Phone Number" form (phone + optional note such as name) and display a list of all blocked signed-in users (`CustomerProfile.blocked = true`) and blocked phone numbers (`BlockedPhone`) with unblock actions
+- [x] 27.6 Update booking payment/checkout guard (`app/api/paychangu-checkout/route.ts` and gift-voucher booking endpoint) so that after proceeding past the studio-policies agreement step, canonical E.164 phones for both the booking details phone and any payment-rail phone are checked against both `CustomerProfile.blocked` and `BlockedPhone`; return HTTP 403 and render the blocked info screen before creating any `Booking` or `Payment` rows
+- [x] 27.7 Add a "Gift Voucher" payment rail on `components/booking-form.tsx` allowing customers to enter a Gift Voucher code (`voucherId`) and confirm their appointment with zero upfront payment; create a server endpoint (`POST /api/bookings/gift-voucher`) that validates `GiftVoucher` exists and `remainingBalance > 0`, checks phone blocks, creates a `successful` `Booking` (`method: "gift_voucher"`, amount `0`) with **no** deduction from `remainingBalance`, and sends the confirmation ticket email/SMS
+- [x] 27.8 Update `app/gift-voucher/[voucherId]/page.tsx` (scanned QR code page) to explain how to use the voucher code on the booking payment screen to reserve an appointment without upfront payment, and clearly state the **15% no-show penalty** policy (deducted manually by admin)
+
 ## Reactive Log
 
 F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is shown (“Appointment confirmed”) and a destructive toast still says “Time Slot Unavailable / The time slot you selected is no longer available.”
@@ -180,6 +242,12 @@ F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is sho
 - Status: Resolved
 
 ## Recent Activity Index
+- 01 Dec 2026 — 27.0 Morning-only reminders, ticket CTA, 8AM removal, guest phone blocking & gift voucher booking rail
+- 29 Nov 2026 — 26.0 Appointment reminder emails (morning + evening cron)
+- 12 Nov 2026 — 25.0 8AM overflow slot with full-payment gate
+- 12 Nov 2026 — 24.0 Service duration display and Total Hours
+- 12 Nov 2026 — 23.0 Admin user moderation (block, unblock, delete)
+- 12 Nov 2026 — 22.0 Gift Voucher system
 - 12 Nov 2026 — 21.0 Removal of 30% Loyalty Discount Feature
 - 9 Oct 2026 — 20.0 Service prices, booking totals, expenditure, and bank transfer
 - 9 Oct 2026 — 20.1 Service price and stored booking total

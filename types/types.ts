@@ -28,8 +28,10 @@ export interface BookingFormProps {
   setStep: React.Dispatch<React.SetStateAction<'form' | 'payment' | 'awaiting' | 'bank' | 'failed' | 'ticket'>>;
   isReschedule?: boolean;
   accountBooking?: boolean;
-  operator: 'tnm' | 'airtel' | 'bank' | null;
-  setOperator: React.Dispatch<React.SetStateAction<'tnm' | 'airtel' | 'bank' | null>>;
+  operator: 'tnm' | 'airtel' | 'bank' | 'voucher' | null;
+  setOperator: React.Dispatch<React.SetStateAction<'tnm' | 'airtel' | 'bank' | 'voucher' | null>>;
+  voucherCode?: string;
+  setVoucherCode?: React.Dispatch<React.SetStateAction<string>>;
   bankDetails?: {
     bank: string;
     name: string;

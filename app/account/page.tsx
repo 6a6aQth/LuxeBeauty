@@ -9,7 +9,7 @@ import { TicketFace, downloadTicketPng, TicketDetails } from "@/components/booki
 import { formatTime } from "@/lib/time-slots"
 import { LuxuryMark } from "@/components/luxury-mark"
 import { authClient } from "@/lib/auth/client"
-import { FIXED_AMOUNT_MWK, formatMwk } from "@/lib/money"
+import { amountForMethod, formatMwk } from "@/lib/money"
 
 type Visit = {
   id: string
@@ -21,6 +21,7 @@ type Visit = {
   serviceNames: string[]
   rescheduleCount: number
   originalDate: string | null
+  method?: string
 }
 
 type VisitsPayload = {
@@ -31,6 +32,16 @@ type VisitsPayload = {
   newsletter: boolean
   upcoming: Visit[]
   past: Visit[]
+  totalDurationMinutes: number
+  expenditure: number
+}
+
+function formatDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`
+  const hrs = Math.floor(minutes / 60)
+  const mins = minutes % 60
+  if (mins === 0) return `${hrs} hr`
+  return `${hrs} hrs ${mins} min`
 }
 
 function dayParts(date: string) {
@@ -82,6 +93,14 @@ export default function AccountPage() {
     let cancelled = false
     async function load() {
       const response = await fetch(`/api/account/visits?pastPage=${pastPage}`)
+      if (response.status === 403) {
+        const data = await response.json().catch(() => ({}))
+        if (data.blocked) {
+          await authClient.signOut().catch(() => {})
+          router.replace("/blocked")
+          return
+        }
+      }
       if (response.status === 401) {
         router.replace("/sign-in")
         return
@@ -112,7 +131,7 @@ export default function AccountPage() {
       services: visit.services,
       fee: visit.rescheduleCount > 0
         ? "Rescheduled - No Additional Charge"
-        : `${formatMwk(FIXED_AMOUNT_MWK)} (Paid)`,
+        : `${formatMwk(amountForMethod(visit.method))} (Paid)`,
       ticketId: visit.ticketId,
       isReschedule: visit.rescheduleCount > 0,
       originalDate: visit.originalDate,
@@ -212,6 +231,17 @@ export default function AccountPage() {
                   {payload.newsletter ? "Unsubscribe" : "Subscribe"}
                 </button>
               </div>
+              {payload.totalDurationMinutes > 0 && (
+                <div className="mt-6 border-t border-pink-100 pt-5">
+                  <p className="text-[11px] uppercase tracking-[0.28em] text-brand-pink">Total Hours at Lauryn</p>
+                  <p className="mt-2 font-serif text-xl leading-snug text-stone-900">
+                    {formatDuration(payload.totalDurationMinutes)}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500 leading-relaxed">
+                    You&apos;ve spent {formatDuration(payload.totalDurationMinutes)} of luxury with us
+                  </p>
+                </div>
+              )}
             </aside>
 
             <div className="space-y-12">

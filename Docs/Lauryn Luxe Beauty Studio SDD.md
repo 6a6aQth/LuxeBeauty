@@ -1,12 +1,15 @@
 # Lauryn Luxe Beauty Studio — System Design Document
 
 > **Generated via M.A.S.T.E.R. Framework Forensic Analysis**
-> Version: **7** | Date: 2026-11-12 | Status: **Current**
+> Version: **10** | Date: 2026-12-01 | Status: **Current**
 
 ## Changelog
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 10 | 2026-12-01 | Retire evening reminder cron (`/api/reminders/evening`) and refine morning reminder alignment & dark luxury styling (FR-34); add "View My Ticket" CTA button to booking confirmation email; completely remove 8AM (`08:00`) overflow/Early Access slot while keeping existing `08:00` bookings visible until passed (`[SUPERSEDED BY v10]` on FR-33); add guest phone-number blocking (`BlockedPhone` model with optional note) in Admin Users + post-policy-agreement guard on both details and payment phone with zero DB writes (FR-31); add Gift Voucher code booking rail (zero upfront payment, no balance deduction at booking) + 15% no-show penalty policy notice on `/gift-voucher/[voucherId]` (FR-30). |
+| 9 | 2026-11-29 | Add Appointment Reminder Email system (FR-34): scheduled 8AM morning and 7PM evening cron-triggered reminder emails to all customers with bookings on the current day; protected API routes /api/reminders/morning and /api/reminders/evening secured by CRON_SECRET. Update FR-33 to document MWK 25,000 Early Access surcharge for 08:00 slot. |
+| 8 | 2026-11-12 | Add Gift Voucher system (FR-30); Admin user moderation — block, unblock, delete with blocked-user guard on login and guest booking (FR-31); Service duration display on booking form and Total Hours on account page (FR-32); 8AM overflow slot — unlocks only when all other slots on a day are fully booked, requires full payment upfront (FR-33). New GiftVoucher data model; `blocked` flag on CustomerProfile; `duration` already present on Service. |
 | 7 | 2026-11-12 | Retire 30% loyalty discount feature (FR-03, FR-21). Bookings no longer calculate or store discountApplied; tickets, emails, and SMS omit 30% loyalty discount notes; the booking form sidebar copy, eligibility preview, and discount note banner are removed; the account page loyalty widget and visit discount tags are removed; and admin booking view and edit omit discount indicators and controls. |
 | 6 | 2026-10-09 | The amount charged is the sum of the selected services' prices, stored on the booking. Admin edits each service price. The booking form shows each description and a running total, including on a phone. Account Expenditure sums successful bookings only after the Blantyre slot has passed. Bank transfer is a one-off PayChangu account named LaurynStudio, confirmed only when the details call is paid and the amount matches. The flat K10,000 deposit and the MWK 100 test charge no longer set the amount. |
 | 5 | 2026-09-25 | Booking payment leaves PayChangu hosted checkout. The booking flow collects TNM Mpamba or Airtel Money on the site, starts a Direct Charge, and confirms only after PayChangu verify succeeds. That confirm writes the booking, shows the ticket, and emails it through Resend. The webhook stays a backup and does not confirm anything until its secret exists. The studio deposit stays K10,000. This integration test charges MWK 100. |
@@ -71,6 +74,13 @@ Lauryn Luxe Beauty Studio is a **customer-facing beauty booking platform** for a
 | FR-27 | **Service total on the booking form** — Each service row shows its name, its description when one is saved, and its price in MWK. Selected prices add up to one total. On a narrow screen the row stacks (name, description, price) and the total stays on screen. The server stores that total on the booking, in whole MWK, when the charge is initialized. A later catalog edit does not change a stored total. A service with no positive price cannot be taken through to payment. Bookings that already exist with no stored total stay without one. Do not invent a total from today's catalog. | 🔲 Specified (v6) | Booking form |
 | FR-28 | **Expenditure** — On the account page, under the Newsletter block in the side card, Expenditure shows one MWK amount: the sum of stored service totals for successful bookings on that profile phone whose Africa/Blantyre date and time have already passed. Paying successfully does not add an upcoming booking to that sum. The upcoming visit still shows its own total. The sum is computed when the account page loads. There is no separate counter. A guest has no Expenditure block. | 🔲 Specified (v6) | Account page |
 | FR-29 | **Bank transfer** — The payment step offers Bank Transfer beside TNM Mpamba and Airtel Money. Choosing it does not show a mobile number. The server calls `POST https://api.paychangu.com/direct-charge/payments/initialize` with `payment_method` `mobile_bank_transfer`, `currency` `MWK`, `amount` equal to the stored service total, a new `charge_id`, and `create_permanent_account` false. It then shows the returned one-off `bank_name`, `account_number`, and `account_name`, plus the amount and, when PayChangu sends it, `account_expiration_timestamp`. The account name on these transfers is LaurynStudio; show the `account_name` PayChangu returns. Verify is a button, not a poll. It uses the details call in FR-02. Paid status plus an equal amount runs the existing confirm path and shows the ticket. The customer may press Verify again while the booking is still pending. Switching to TNM or Airtel does not confirm the bank charge. | 🔲 Specified (v6) | Bank transfer |
+| FR-30 | **Gift Voucher** — A purchaser (guest or signed-in customer) buys a prepaid credit voucher (minimum configurable, currently MWK 100 for live testing). The purchaser enters the recipient's name, email address, and an optional personal message. Payment uses the existing TNM Mpamba / Airtel Money / Bank Transfer rails; the full purchase amount is charged via the same Direct Charge flow (FR-01). On payment confirmation, the server creates a `GiftVoucher` record with a unique `voucherId` (human-readable, e.g. `LB-XXXXXX`), stores the original balance and the current remaining balance (both initially the purchase amount), the recipient's name and email, the purchaser's name, and a `createdAt` timestamp. The system emails the voucher details (voucherId, original amount, recipient name, a QR code that encodes the public voucher-lookup URL) to the recipient's email via Resend. The voucher ticket (dark luxury aesthetic) is downloadable as a PNG. **Booking with a Gift Voucher (v10):** On the booking payment screen, a customer may enter a valid Gift Voucher code (`voucherId`) instead of paying via mobile money or bank transfer. If the voucher exists and has `remainingBalance > 0`, the server immediately confirms the booking and issues the ticket with **zero upfront payment** and **no deduction** from `remainingBalance` at booking time (the voucher is redeemed later at the studio by admin). **Public lookup:** Any person — logged in or not — can open `/gift-voucher/[voucherId]` or scan the QR code to view the voucher: original amount, remaining balance, a dated log of all redemption transactions, instructions explaining that the voucher code secures online bookings with no upfront payment, and a notice stating that a **15% no-show penalty** applies if an appointment booked with the voucher is missed (enforced manually by admin via custom-amount deduction). No login required to view. **Footer & Booking Tab:** A "Gift Voucher" link appears in the Quick Links section of the footer regardless of auth state, and a "Gift Voucher" action card appears in the signed-in booking tab. **Admin redemption:** Admin opens Gift Vouchers in the admin nav to view active vouchers, view redemption logs, download PNG tickets, and redeem by services or free-form MWK amount with a mandatory note (never below zero). | 🔲 Specified (v10) | Gift Voucher system |
+| FR-31 | **Admin user moderation & guest phone blocking** — Admin can block, unblock, or delete any `CustomerProfile` from the Users section three-dot menu, and can also block or unblock any arbitrary/guest phone number via `BlockedPhone` (with an optional note such as a name) from a control at the top of the Admin Users section. The Users section displays both blocked signed-in users and blocked phone numbers. **Block:** sets `CustomerProfile.blocked = true` or creates a `BlockedPhone` row keyed by canonical E.164 phone. A blocked signed-in user sees "You Have Been Blocked From Using Lauryn Beauty Studio" and no session is started (or is signed out on next protected action). **Booking guard (v10):** After the customer proceeds past the pay / studio-policies agreement step, the server resolves canonical E.164 phones for **both** the booking details phone and any payment-rail phone number entered, and checks both `CustomerProfile.blocked` and `BlockedPhone`. If either matches a blocked record, the server returns HTTP 403 with the blocked info **before creating any `Booking` or `Payment` database rows**, and the UI displays the blocked screen. **Unblock / Delete:** restores access (`blocked = false` or removes `BlockedPhone` row) or permanently deletes `CustomerProfile` (preserving historical bookings). | 🔲 Specified (v10) | Admin user moderation |
+| FR-32 | **Service duration display and Total Hours** — Every `Service` already has a `duration` field (integer, minutes). **Booking form:** When the customer selects services, the form shows the total estimated duration of the selected services (sum of `duration` values) alongside the running cost total. Display format: "Total duration: X hr Y min" (or "X min" when under an hour). This is informational only and does not gate payment. **Account page — Total Hours:** Below the Expenditure block on the account page, a new "Total Hours at Lauryn" widget displays the cumulative duration of all past successful bookings for that profile phone (Blantyre slot already passed). It sums `Service.duration` for every service listed on each past booking, resolved against the current service catalog by service id. If a service id no longer exists in the catalog, its duration is omitted silently. Display format: "X hrs Y min" with a short, warm, aesthetic message (e.g. "You've spent X hrs Y min of luxury with us"). A guest has no Total Hours block. | 🔲 Specified (v8) | Booking form + account page |
+| FR-33 | `[SUPERSEDED BY v10]` **8AM overflow slot with full-payment gate** — Completely removed in v10. The `08:00` slot, overflow unlocking logic, Early Access surcharge, and any admin toggle for `08:00` are removed. Existing `08:00` bookings already stored in the database continue to display in admin Bookings and customer visit/ticket views until they naturally pass. | 🚫 Retired (v10) | Time-slot availability logic |
+
+
+| FR-34 | **Morning appointment reminder emails & confirmation ticket CTA** — The system sends an automated morning reminder email at 8:00 AM Africa/Blantyre time (06:00 UTC via cron-job.org `GET /api/reminders/morning` secured by `CRON_SECRET`) to all customers who have a `successful` booking on the current Blantyre calendar day (`email != null`). The evening reminder cron (`/api/reminders/evening`) is retired and removed in v10. The morning reminder email uses a polished black-themed luxury layout with properly aligned detail rows (`DATE`, `TIME`, `SERVICES`, `TICKET`) and a "View My Ticket" CTA button. In addition, the standard booking confirmation email (`lib/ticket-email.ts`) sent after payment also includes a "View My Ticket" CTA button linking directly to the customer's ticket. Missing/invalid `CRON_SECRET` returns HTTP 401; missing env var returns HTTP 503. | 🔲 Specified (v10) | Automated reminder & confirmation emails |
 
 ### 1.3 Non-Functional Requirements (Inferred)
 
@@ -209,8 +219,47 @@ Lauryn Luxe Beauty Studio is a **customer-facing beauty booking platform** for a
 │ name                     │
 │ email (unique)           │
 │ phone (unique)           │  ← E.164; Malawi local forms become +265 plus 9 digits
+│ blocked (Boolean)        │  ← v8: false by default; admin sets true to block access
 │ createdAt                │
 └──────────────────────────┘
+
+┌──────────────────────────────┐
+│ GiftVoucher (v8)             │
+│──────────────────────────────│
+│ id (PK)                      │
+│ voucherId (unique)           │  ← Human-readable, e.g. LB-XXXXXX
+│ purchaserName                │
+│ purchaserEmail?              │
+│ recipientName                │
+│ recipientEmail               │  ← Voucher ticket emailed here
+│ originalAmount (Int, MWK)    │  ← Purchase amount; min 100000
+│ remainingBalance (Int, MWK)  │  ← Starts equal to originalAmount; never < 0
+│ status                       │  ← 'active' | 'depleted' | 'cancelled'
+│ paymentRef                   │  ← Booking/charge id of the purchase transaction
+│ createdAt                    │
+│ redemptions GiftVoucherRedemption[] │
+└──────────────────────────────┘
+
+┌──────────────────────────────────┐
+│ GiftVoucherRedemption (v8)       │
+│──────────────────────────────────│
+│ id (PK)                          │
+│ voucherId (FK → GiftVoucher)     │
+│ amountDeducted (Int, MWK)        │
+│ serviceNames (String[])          │  ← Names of services at time of redemption (may be empty for free-form)
+│ note?                            │  ← Admin-entered reason for free-form deductions
+│ redeemedAt                       │
+│ redeemedByAdmin (Boolean)        │  ← Always true for now (admin-only redemption)
+└──────────────────────────────────┘
+
+┌──────────────────────────────────┐
+│ BlockedPhone (v10)               │
+│──────────────────────────────────│
+│ id (PK)                          │
+│ phone (unique, E.164)            │  ← Canonical E.164 phone number for guest/arbitrary blocks
+│ note?                            │  ← Optional admin note (e.g. guest name / reason)
+│ createdAt                        │
+└──────────────────────────────────┘
 
 Bookings are not given a user foreign key. Visits select `Booking` rows by the canonical phone. Existing rows written as another form of that same number are included, and a one-time rewrite stores the canonical value on `Booking` and `CustomerProfile`. Two profiles that collapse to one number are not merged. The customer cannot edit the profile phone, because a change would split that history. A genuinely different number stays a different customer.
 ```
@@ -274,9 +323,11 @@ Signed-in booking uses this same sequence. The only difference is that name, pho
 | `/policies` | Public | Studio policies | None |
 | `/unsubscribed` | Public | Newsletter unsubscribe confirmation | None |
 | `/admin` | "Protected" | Full admin dashboard | Hardcoded password |
-| `/sign-in` | Public | Google, or email + password. A Google-only email cannot sign in with a password (FR-25). | None to view; creates a customer session |
+| `/sign-in` | Public | Google, or email + password. A Google-only email cannot sign in with a password (FR-25). Blocked users see the block message and no session is started. | None to view; creates a customer session |
 | `/sign-up` | Public | Google, or name, email, password entered twice, and phone | None to view; creates Neon Auth user + CustomerProfile |
-| `/account` | Customer | Visits (upcoming and past) and account details | Neon Auth session |
+| `/account` | Customer | Visits (upcoming and past), account details, Expenditure, Total Hours (FR-32) | Neon Auth session |
+| `/gift-voucher` | Public | Purchase a gift voucher or look up an existing one by ID | None |
+| `/gift-voucher/[voucherId]` | Public | View voucher balance, original amount, and full redemption log | None — no login required |
 
 ---
 
@@ -355,6 +406,8 @@ The admin dashboard fetches ALL bookings on load. The booking page fetches ALL s
 | TD-09 | **1-second SWR polling** for real-time availability | Ensure users see up-to-date slots | Excessive server load; unnecessary for a low-volume studio |
 | TD-10 | **Single admin page (1,597 lines)** | All management in one place | Unmaintainable; no lazy loading; full re-render on any state change |
 | TD-11 | **Optional Neon Auth; E.164 phone remains the customer key** (v4) | Guests must keep booking with no account. Visits and tickets are stored by phone, not by user id. Malawi local forms collapse to `+265` plus 9 digits. Any other country is stored only when typed with `+` and its country code, and stays a separate customer. | Email/password live in Neon Auth. The app stores name, email, and the E.164 phone on `CustomerProfile`. Visits match that phone. One stored phone, one account. The customer cannot edit it. Guest ticket lookup stays. Two profiles that canonicalize to one number are not merged. |
+| TD-14 | **Gift Voucher credit is an in-app ledger, not a PayChangu credit** (v8) | Using the existing Direct Charge rail for voucher purchase keeps the payment infrastructure consistent and avoids a new payment provider. The voucher balance is tracked purely in the `GiftVoucher` / `GiftVoucherRedemption` tables; it is not an escrow account. | Admin must be trusted not to over-redeem. No automated refund mechanism exists. A depleted voucher cannot be topped up — a new one must be purchased. |
+| TD-15 | **8AM overflow slot is computed at runtime against the live booking table, not pre-cached** (v8) | Simplest correct implementation given existing SWR polling; avoids a separate availability-event system. | Adds one additional DB query per slot-availability render to count successful bookings for all regular slots on the requested date. Acceptable at current studio volume. |
 
 ### 4.2 Missing Decisions (Gaps)
 
@@ -551,7 +604,6 @@ Bank transfer calls `POST /direct-charge/payments/initialize` with `payment_meth
 On `/account`, under Newsletter, Expenditure is the sum of `serviceTotal` for successful bookings on that phone whose Blantyre slot has passed. Each upcoming and past visit, and the ticket, show that booking's stored total.
 
 ### 5.10 Removal of 30% loyalty discount feature (SDD v7)
-
 The studio no longer offers a 30% discount on every 6th booking:
 - FR-03 (Loyalty Program) and FR-21 (Loyalty progress) are permanently retired.
 - `lib/loyalty.ts` is deleted; all loyalty progress copy and remaining visit calculations are removed.
@@ -561,6 +613,26 @@ The studio no longer offers a 30% discount on every 6th booking:
 - Booking form (`components/booking-form.tsx`, `app/booking/page.tsx`) removes the Loyalty Program sidebar copy, eligibility preview check, and loyalty note banner.
 - Customer account page (`app/account/page.tsx`, `app/api/account/visits/route.ts`) removes the Loyalty sidebar widget (progress copy, count, 6-circle progress bar) and the "30% appointment" tag on visit items.
 - Admin dashboard (`app/admin/page.tsx`, `app/api/bookings/[id]/route.ts`) removes the 30% Discount badge from booking list rows and the 30% Discount Applied checkbox from the booking edit dialog.
+
+### 5.11 Gift Voucher, User Moderation, Duration Display, and 8AM Overflow Slot (SDD v8)
+
+**Gift Voucher (FR-30):** Add `GiftVoucher` and `GiftVoucherRedemption` Prisma models. Add `/gift-voucher` (purchase + lookup) and `/gift-voucher/[voucherId]` (public balance + redemption log) pages. The purchase flow reuses the existing Direct Charge payment rail. On payment confirmation, create the `GiftVoucher` row atomically with the payment-confirm path, generate a unique `voucherId` (e.g. `LB-XXXXXX`), and email the voucher ticket (with QR code encoding the public lookup URL) to the recipient via Resend. The QR code is generated client-side (e.g. `qrcode.react`) and embedded in both the downloadable PNG and the email. Add a Gift Vouchers nav section in the admin shell, between Users and Newsletter, listing all active vouchers with their remaining balance. Admin can open a voucher, view the redemption log, download the ticket PNG, and redeem by picking services or entering a free-form amount with a mandatory note. All redemptions append a `GiftVoucherRedemption` row; the server subtracts `amountDeducted` from `remainingBalance` and returns 400 if that would go below zero. Add "Gift Voucher" to the footer Quick Links (all users). When a customer session exists, add a "Gift Voucher" action card in the booking tab surface shown in the UI image.
+
+**Admin user moderation (FR-31):** Add `blocked Boolean @default(false)` to `CustomerProfile`. Add `block`, `unblock`, and `delete` actions to the Users three-dot menu in the admin shell. The block/unblock action calls a new API route that sets the flag; delete calls a route that removes the row. The sign-in flow checks `CustomerProfile.blocked` after Neon Auth authenticates; if `true`, do not start a session and show the block message page. The guest booking confirm path resolves the submitted phone to a canonical E.164 value and queries `CustomerProfile` for a blocked match; if found, return a 403 with the block message before creating any booking or charge.
+
+**Service duration display and Total Hours (FR-32):** On the booking form service-selection step, below the running cost total, show the sum of `Service.duration` for all selected services formatted as "X hr Y min" (or "X min" when < 60). On the account page, below the Expenditure block, add a "Total Hours at Lauryn" widget. This sums the `duration` values of all services on past successful bookings for that phone (Blantyre slot already passed), resolved against the current catalog by service id; missing ids contribute 0 silently. Format: "X hrs Y min" with a warm aesthetic message.
+
+**8AM overflow slot (FR-33 — `[SUPERSEDED BY v10]`):** Add `"08:00"` as a potential slot for Monday–Thursday and Friday only (not Saturday). It is excluded from `getSlotsForDate` output by default. A new server function `isOverflowSlotAvailable(date)` queries the count of successful bookings for each regular slot on that date; if every regular slot has at least one successful booking, `08:00` is appended to the slot list. The booking form calls this function (or the availability API returns the full slot list including `08:00` when the condition is met). The slot appears in the picker with a distinctive "Early Access" label; the payment step for `08:00` behaves identically to any other slot — the existing rule (charge = stored service total) already enforces full payment.
+
+### 5.12 Morning-Only Reminders, Email Ticket CTA, 8AM Removal, Guest Phone Blocking, and Gift Voucher Booking Rail (SDD v10)
+
+**Morning-Only Reminder & Confirmation Email CTA (FR-34):** Delete `app/api/reminders/evening/route.ts` and the evening template from `lib/reminder-email.ts`. Fix the morning reminder HTML table alignment (`DATE`, `TIME`, `SERVICES`, `TICKET` columns with proper spacing/padding) and refine its dark luxury aesthetic. Add a "View My Ticket" CTA button to `lib/ticket-email.ts` (customer booking confirmation email) linking to `/booking/confirmation?reference=<reference>` (or ticket URL).
+
+**Complete 8AM Slot Removal (FR-33 retired):** Remove `OVERFLOW_SLOT`, `EARLY_ACCESS_FEE_MWK`, `isOverflowSlotAvailable`, and all `08:00` slot-picker, surcharge, checkout, and admin availability toggle logic. Preserve rendering of any existing `08:00` bookings in admin Bookings and customer visit/ticket views until they naturally pass.
+
+**Guest Phone-Number Blocking (FR-31):** Add `BlockedPhone` Prisma model (`id`, `phone` unique E.164, `note?`, `createdAt`). Add admin API routes to list, add, and remove blocked phone numbers. In the Admin Users panel, add a top-level "Block Phone Number" form (phone + optional note such as name) and display both blocked signed-in users and blocked phone numbers with unblock actions. On booking submission / payment initialization (after the customer proceeds past the studio-policies agreement step), check both `CustomerProfile.blocked` and `BlockedPhone` for **both** the booking details phone and any payment-rail phone number; return HTTP 403 and render the blocked info screen **before** creating any `Booking` or `Payment` rows.
+
+**Gift Voucher Booking Rail & 15% No-Show Policy (FR-30):** Add a "Gift Voucher" payment option on the booking payment step where the customer enters a `voucherId`. A new/extended booking endpoint validates that the `GiftVoucher` exists and `remainingBalance > 0`, then creates a `successful` `Booking` (method `gift_voucher`, amount `0`, zero PayChangu charge) and shows/emails the ticket **without deducting** from `remainingBalance`. Update `/gift-voucher/[voucherId]` to explain how to use the voucher code to secure a booking with no upfront payment and to state the **15% no-show penalty** policy (deducted manually by admin).
 
 ---
 
@@ -581,6 +653,8 @@ The studio no longer offers a 30% discount on every 6th booking:
 | FM-09 | **Neon Auth unavailable** (v2) | Guest booking, payment, lookup, and reschedule must not call Neon Auth. Only sign-in, sign-up, and `/account` depend on it. | 🟢 Guest path stays bookable |
 | FM-10 | **Phone cannot be stored as E.164** (v4) | The phone box and the server reject it before save. A stored value that cannot be canonicalized is left unchanged and reported by the rewrite. | 🟢 Names and junk do not become a loyalty identity |
 | FM-11 | **Bank transfer amount does not match, or the details call is not paid** (v6) | The booking stays `pending`. No ticket, SMS, or ticket email. The customer can press Verify again. | 🟢 A wrong amount does not confirm |
+| FM-12 | **Gift Voucher payment succeeds but `GiftVoucher` record creation fails** (v8) | The charge is confirmed but no voucher row exists. The purchaser has paid and received nothing. | 🔴 The creation must be wrapped in the same DB transaction as the booking confirm path so a DB failure rolls back or an idempotent retry recreates the row. Without this, manual admin intervention is required. |
+| FM-13 | **Admin redeems more than the remaining voucher balance** (v8) | The API validates `amountDeducted ≤ remainingBalance` before writing any `GiftVoucherRedemption` row. The request is rejected with a clear error. | 🟢 Balance never goes negative — enforced server-side, not just UI. |
 
 ### 6.2 Recovery Recommendations
 
