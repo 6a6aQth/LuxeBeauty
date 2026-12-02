@@ -2,22 +2,9 @@ import prisma from "@/lib/prisma"
 import { logPaymentEvent } from "@/lib/paymentLogger"
 import { sendBookingSMS } from "@/lib/sms"
 import { sendStudioBookingEmail, sendTicketEmail } from "@/lib/ticket-email"
-import { amountForMethod, formatMwk } from "@/lib/money"
+import { formatMwk } from "@/lib/money"
 import { formatTime } from "@/lib/time-slots"
 import { getExpectedPaymentAmount } from "@/lib/payments"
-
-function formatVisitDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number)
-  if (!year || !month || !day) return isoDate
-  const date = new Date(Date.UTC(year, month - 1, day, 12))
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Africa/Blantyre",
-  }).format(date)
-}
 
 export async function confirmPaidBooking(bookingId: string) {
   const fresh = await prisma.booking.findUnique({
