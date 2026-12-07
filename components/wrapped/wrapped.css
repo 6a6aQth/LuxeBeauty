@@ -40,6 +40,20 @@
   opacity: 0.14;
 }
 
+@keyframes wrapped-aurora {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -18px, 0) scale(1.08);
+  }
+}
+
+.wrapped-aurora-orb {
+  animation: wrapped-aurora 11s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+}
+
 @keyframes wrapped-float {
   0%,
   100% {
@@ -72,7 +86,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wrapped-float-slow,
-  .wrapped-drip {
+  .wrapped-drip,
+  .wrapped-aurora-orb {
     animation: none !important;
   }
 }

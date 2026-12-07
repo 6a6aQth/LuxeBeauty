@@ -174,15 +174,15 @@ function IntroSlide({ payload, onNext }: SlideRenderProps) {
 function CountSlide({ payload }: { payload: WrappedPayload }) {
   const { stats } = payload
   return (
-    <div className="my-auto rounded-3xl bg-white/45 p-7 backdrop-blur-md">
+    <div className="my-auto rounded-3xl border border-white/60 bg-white/50 p-8 shadow-xl backdrop-blur-md">
       <Eyebrow>{`Since ${stats.sinceMonthYear}, you've had`}</Eyebrow>
-      <div className="mt-4 font-serif text-[5.25rem] font-semibold leading-none tracking-tight text-[#0b0b0f] sm:text-[6rem]">
+      <div className="mt-5 font-serif text-[6.25rem] font-semibold leading-none tracking-tight text-[#0b0b0f] sm:text-[7rem]">
         <AnimatedNumber value={stats.appointmentCount} />
       </div>
-      <p className="mt-2 font-serif text-3xl text-[#0b0b0f]">
+      <p className="mt-3 font-serif text-4xl text-[#0b0b0f]">
         {stats.appointmentCount === 1 ? "appointment." : "appointments."}
       </p>
-      <p className="mt-5 text-base font-medium text-[#8f0e3b]">{stats.yearsLabel}</p>
+      <p className="mt-6 text-lg font-medium text-[#8f0e3b]">{stats.yearsLabel}</p>
     </div>
   )
 }
@@ -190,17 +190,17 @@ function CountSlide({ payload }: { payload: WrappedPayload }) {
 function BeganSlide({ payload }: { payload: WrappedPayload }) {
   const { stats } = payload
   return (
-    <div className="my-auto rounded-3xl bg-white/45 p-7 backdrop-blur-md">
+    <div className="my-auto rounded-3xl border border-white/60 bg-white/50 p-8 shadow-xl backdrop-blur-md">
       <Eyebrow>It all began on</Eyebrow>
-      <h2 className="mt-4 font-serif text-3xl font-semibold leading-tight text-[#0b0b0f] sm:text-4xl">
+      <h2 className="mt-5 font-serif text-4xl font-semibold leading-tight text-[#0b0b0f] sm:text-5xl">
         {stats.firstDateLabel}
       </h2>
-      <p className="mt-4 text-base leading-relaxed text-stone-800">
+      <p className="mt-5 text-lg leading-relaxed text-stone-800">
         with <span className="font-semibold text-[#0b0b0f]">{stats.firstServicesLabel}</span>.
       </p>
       {stats.latestDateLabel && (
-        <p className="mt-6 border-t border-black/10 pt-4 text-sm text-stone-700">
-          Most recently: <span className="font-medium text-black">{stats.latestDateLabel}</span>.
+        <p className="mt-7 border-t border-black/10 pt-5 text-base text-stone-700">
+          Most recently: <span className="font-semibold text-black">{stats.latestDateLabel}</span>.
         </p>
       )}
     </div>
@@ -335,12 +335,12 @@ function HoursSlide({ payload }: { payload: WrappedPayload }) {
   const hours = payload.stats.hours
   if (!hours) return null
   return (
-    <div className="my-auto rounded-3xl bg-white/10 p-7 backdrop-blur-md">
+    <div className="my-auto rounded-3xl border border-white/15 bg-white/10 p-8 shadow-2xl backdrop-blur-md">
       <Eyebrow light>You&apos;ve spent</Eyebrow>
-      <div className="mt-4 font-serif text-5xl font-semibold leading-tight text-white sm:text-6xl">
+      <div className="mt-5 font-serif text-5xl font-semibold leading-tight text-white sm:text-6xl">
         {hours.formatted}
       </div>
-      <p className="mt-4 text-base text-stone-200">of pure luxury with us.</p>
+      <p className="mt-5 text-lg text-stone-200">of pure luxury with us.</p>
     </div>
   )
 }
@@ -387,12 +387,12 @@ function GlowHourSlide({ payload }: { payload: WrappedPayload }) {
   const gh = payload.stats.glowHour
   if (!gh) return null
   return (
-    <div className="my-auto rounded-3xl bg-white/10 p-7 backdrop-blur-md">
+    <div className="my-auto rounded-3xl border border-white/15 bg-white/10 p-8 shadow-2xl backdrop-blur-md">
       <Eyebrow light>Your glow hour</Eyebrow>
-      <h2 className="mt-4 font-serif text-4xl font-semibold leading-tight text-white sm:text-5xl">
+      <h2 className="mt-5 font-serif text-5xl font-semibold leading-tight text-white sm:text-6xl">
         {gh.weekday}, <span className="text-[#f472b6] tabular-nums">{gh.timeSlot}</span>
       </h2>
-      <p className="mt-4 text-base text-stone-300">Your signature studio ritual.</p>
+      <p className="mt-5 text-lg text-stone-300">Your signature studio ritual.</p>
     </div>
   )
 }
@@ -401,12 +401,12 @@ function RhythmSlide({ payload }: { payload: WrappedPayload }) {
   const r = payload.stats.rhythm
   if (!r) return null
   return (
-    <div className="my-auto rounded-3xl bg-white/50 p-7 backdrop-blur-md">
+    <div className="my-auto rounded-3xl border border-white/60 bg-white/55 p-8 shadow-xl backdrop-blur-md">
       <Eyebrow>You come back about every</Eyebrow>
-      <div className="mt-4 font-serif text-5xl font-semibold text-[#0b0b0f] sm:text-6xl">
+      <div className="mt-5 font-serif text-6xl font-semibold text-[#0b0b0f] sm:text-7xl">
         {r.label}
       </div>
-      <p className="mt-4 text-base font-medium text-stone-800">
+      <p className="mt-5 text-lg font-medium text-stone-800">
         Consistency is a love language.
       </p>
     </div>
@@ -478,7 +478,6 @@ function InspirationSlide({
 
 function OopsSlide({
   payload,
-  minimalEffects,
   onOpenShare,
 }: {
   payload: WrappedPayload
@@ -489,19 +488,17 @@ function OopsSlide({
   const [imgFailed, setImgFailed] = useState(false)
 
   return (
-    <div className="my-auto flex flex-col items-start rounded-3xl bg-black/35 p-6 text-white backdrop-blur-md">
-      <div className="relative mx-auto mb-4 h-36 w-36">
+    <div className="my-auto flex flex-col items-start rounded-3xl border border-white/15 bg-black/35 p-6 text-white shadow-2xl backdrop-blur-md">
+      <div className="relative mx-auto mb-5 h-60 w-60 sm:h-72 sm:w-72">
         {!imgFailed ? (
-          <div className={minimalEffects ? "h-full w-full" : "wrapped-drip h-full w-full"}>
-            <Image
-              src={WRAPPED_MEDIA.spilledPolish}
-              alt="Spilled nail polish bottle"
-              fill
-              sizes="160px"
-              className="object-contain drop-shadow-xl"
-              onError={() => setImgFailed(true)}
-            />
-          </div>
+          <Image
+            src={WRAPPED_MEDIA.spilledPolish}
+            alt="Spilled nail polish bottle"
+            fill
+            sizes="288px"
+            className="object-contain drop-shadow-2xl"
+            onError={() => setImgFailed(true)}
+          />
         ) : (
           <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
             <ellipse cx="64" cy="96" rx="40" ry="12" fill="#fce7f3" opacity="0.85" />
@@ -516,8 +513,8 @@ function OopsSlide({
         <span className="text-pink-200">{n === 1 ? "once" : `${n} times`}</span>.
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-pink-50 sm:text-base">
-        Oops. We spilled the polish. Sorry about that. Thank you for your patience, your endurance
-        and your understanding. You kept coming back, and we noticed. 💅
+        Sorry about that. Thank you for your patience, your endurance and your understanding. You
+        kept coming back, and we noticed. 💅
       </p>
 
       <button
