@@ -35,6 +35,7 @@ import { WavyBackground } from "@/components/ui/wavy-background";
 import { PlusCircle, Edit, Trash2, Search } from 'lucide-react'
 import { AdminShell } from '@/components/admin/admin-shell'
 import { OverviewChart } from '@/components/admin/overview-chart'
+import { WrappedToggleCard } from '@/components/admin/wrapped-toggle-card'
 import { UsersPanel } from '@/components/admin/users-panel'
 import { GiftVouchersPanel } from '@/components/admin/gift-vouchers-panel'
 import type { AdminSectionId } from '@/components/admin/admin-nav'
@@ -781,7 +782,12 @@ export default function AdminPage() {
 
   return (
     <AdminShell section={section} onSectionChange={setSection} onLogout={handleLogout}>
-      {section === 'overview' && <OverviewChart onOpen={setSection} />}
+      {section === 'overview' && (
+        <>
+          <OverviewChart onOpen={setSection} />
+          <WrappedToggleCard adminPassword={password || "luxe"} />
+        </>
+      )}
       {section === 'bookings' && (
         <section className="space-y-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

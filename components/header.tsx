@@ -32,7 +32,15 @@ function HeaderLogo() {
   )
 }
 
-function AccountMenu({ signedIn, onNavigate }: { signedIn: boolean; onNavigate?: () => void }) {
+function AccountMenu({
+  signedIn,
+  wrappedEligible,
+  onNavigate,
+}: {
+  signedIn: boolean
+  wrappedEligible?: boolean
+  onNavigate?: () => void
+}) {
   if (!signedIn) {
     return (
       <Button asChild className="rounded-lg bg-[#f4c6d4] text-[#6e243f] hover:bg-[#e7b4c4]">
@@ -44,14 +52,25 @@ function AccountMenu({ signedIn, onNavigate }: { signedIn: boolean; onNavigate?:
   }
 
   return (
-    <Link
-      href="/account"
-      aria-label="Account"
-      onClick={() => onNavigate?.()}
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 hover:border-pink-400 hover:text-pink-600"
-    >
-      <UserRound className="h-5 w-5" />
-    </Link>
+    <div className="flex items-center gap-2">
+      {wrappedEligible && (
+        <Link
+          href="/wrapped"
+          onClick={() => onNavigate?.()}
+          className="rounded-full bg-black px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[#f4c6d4] transition hover:bg-stone-800"
+        >
+          Wrapped
+        </Link>
+      )}
+      <Link
+        href="/account"
+        aria-label="Account"
+        onClick={() => onNavigate?.()}
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 hover:border-pink-400 hover:text-pink-600"
+      >
+        <UserRound className="h-5 w-5" />
+      </Link>
+    </div>
   )
 }
 
@@ -59,14 +78,24 @@ const Header = () => {
   const pathname = usePathname()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
+  const [wrappedEligible, setWrappedEligible] = useState(false)
   const [checked, setChecked] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     async function load() {
-      const response = await fetch("/api/account/profile", { cache: "no-store" })
+      const [profileRes, wrappedRes] = await Promise.all([
+        fetch("/api/account/profile", { cache: "no-store" }),
+        fetch("/api/wrapped/status", { cache: "no-store" }).catch(() => null),
+      ])
       if (cancelled) return
-      setSignedIn(response.status === 200 || response.status === 404)
+      setSignedIn(profileRes.status === 200 || profileRes.status === 404)
+      if (wrappedRes && wrappedRes.ok) {
+        const w = (await wrappedRes.json()) as { enabled?: boolean; eligible?: boolean }
+        setWrappedEligible(Boolean(w.enabled && w.eligible))
+      } else {
+        setWrappedEligible(false)
+      }
       setChecked(true)
     }
     load()
@@ -109,7 +138,7 @@ const Header = () => {
           ) : (
             <div className="flex items-center gap-6">
               {!isAdminPage && checked && (
-                <AccountMenu signedIn={signedIn} />
+                <AccountMenu signedIn={signedIn} wrappedEligible={wrappedEligible} />
               )}
               <Button asChild className="rounded-lg">
                 <Link href="/booking">Book Appointment</Link>
@@ -121,7 +150,7 @@ const Header = () => {
         {/* Mobile Navigation */}
         <div className="flex items-center gap-2 md:hidden">
           {!isAdminPage && checked && (
-            <AccountMenu signedIn={signedIn} onNavigate={() => setIsMobileMenuOpen(false)} />
+            <AccountMenu signedIn={signedIn} wrappedEligible={wrappedEligible} onNavigate={() => setIsMobileMenuOpen(false)} />
           )}
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild>
