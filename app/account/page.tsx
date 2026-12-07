@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { TicketFace, downloadTicketPng, TicketDetails } from "@/components/booking-ticket"
 import { formatTime } from "@/lib/time-slots"
 import { LuxuryMark } from "@/components/luxury-mark"
+import { WrappedEntryCard } from "@/components/wrapped/wrapped-entry"
 import { authClient } from "@/lib/auth/client"
 import { amountForMethod, formatMwk } from "@/lib/money"
 
@@ -204,6 +205,7 @@ export default function AccountPage() {
       </div>
 
       <div className="mx-auto max-w-5xl px-4 py-10 md:pb-16">
+        <WrappedEntryCard />
 
         {error && (
           <p className="mt-8 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
