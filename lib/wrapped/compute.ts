@@ -372,12 +372,7 @@ export function computeWrapped(input: {
     yrEntry.bookings.push(item)
     yearMap.set(parts.year, yrEntry)
 
-    if (typeof booking.storedServiceTotal === "number" && Number.isFinite(booking.storedServiceTotal)) {
-      investedSum += booking.storedServiceTotal
-    } else {
-      allHaveStoredTotal = false
-    }
-
+    let bookingCatalogTotal = 0
     for (const sId of booking.services) {
       const svc = serviceById.get(sId)
       if (!svc) continue // silently drop unresolved ids
@@ -387,6 +382,7 @@ export function computeWrapped(input: {
       }
       if (typeof svc.price === "number" && svc.price > 0) {
         accountExpenditureMwk += svc.price
+        bookingCatalogTotal += svc.price
       }
       const prev = serviceCounts.get(svc.id)
       if (!prev) {
@@ -398,6 +394,14 @@ export function computeWrapped(input: {
           latestTs: Math.max(prev.latestTs, ts),
         })
       }
+    }
+
+    if (typeof booking.storedServiceTotal === "number" && Number.isFinite(booking.storedServiceTotal)) {
+      investedSum += booking.storedServiceTotal
+    } else if (bookingCatalogTotal > 0) {
+      investedSum += bookingCatalogTotal
+    } else {
+      allHaveStoredTotal = false
     }
   }
 
@@ -564,8 +568,9 @@ export function computeWrapped(input: {
     }
   }
 
-  // Invested (private)
-  const investedMwk = allHaveStoredTotal && investedSum > 0 ? investedSum : null
+  // Invested (private): uses stored total per booking, falling back to current catalog prices
+  const investedMwk =
+    investedSum > 0 ? investedSum : accountExpenditureMwk > 0 ? accountExpenditureMwk : null
 
   // Persona (Glow Title)
   const persona = computePersona({

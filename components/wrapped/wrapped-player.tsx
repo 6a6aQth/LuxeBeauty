@@ -14,7 +14,7 @@ import { TextVersionModal } from "./text-version-modal"
 import "./wrapped.css"
 
 const STORAGE_KEY = "lauryn-wrapped-progress-v1"
-const AUTO_ADVANCE_MS = 7000
+const AUTO_ADVANCE_MS = 18000
 
 export function WrappedPlayer({
   payload,
@@ -336,6 +336,11 @@ export function WrappedPlayer({
           className="absolute inset-x-0 bottom-0 z-30 px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))]"
           onClick={(e) => e.stopPropagation()}
         >
+          {index > 0 && index < slides.length - 1 && (
+            <p className="mb-1 text-center text-[10px] font-medium uppercase tracking-[0.26em] text-stone-400/80">
+              Tap right to continue
+            </p>
+          )}
           <div className="flex gap-1" role="progressbar" aria-valuenow={index + 1} aria-valuemax={slides.length}>
             {slides.map((s, i) => (
               <button

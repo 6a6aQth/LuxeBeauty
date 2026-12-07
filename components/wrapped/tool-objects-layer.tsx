@@ -7,19 +7,19 @@ import type { SlideKey, SlideTone } from "@/lib/wrapped/types"
 
 const POSITIONS: Record<number, { className: string; rot: string; size: number }[]> = {
   0: [
-    { className: "-right-8 top-14 z-10", rot: "-14deg", size: 150 },
-    { className: "-left-10 bottom-20 z-0", rot: "18deg", size: 170 },
-    { className: "right-4 bottom-10 z-20", rot: "8deg", size: 112 },
+    { className: "-right-10 top-12 z-10", rot: "-14deg", size: 225 },
+    { className: "-left-12 bottom-16 z-10", rot: "16deg", size: 245 },
+    { className: "right-4 bottom-8 z-20", rot: "8deg", size: 155 },
   ],
   1: [
-    { className: "-left-8 top-16 z-10", rot: "16deg", size: 156 },
-    { className: "-right-10 bottom-24 z-0", rot: "-18deg", size: 168 },
-    { className: "left-6 bottom-12 z-20", rot: "-6deg", size: 108 },
+    { className: "-left-10 top-14 z-10", rot: "14deg", size: 230 },
+    { className: "-right-12 bottom-16 z-10", rot: "-16deg", size: 240 },
+    { className: "left-6 bottom-8 z-20", rot: "-8deg", size: 150 },
   ],
   2: [
-    { className: "right-2 top-12 z-0", rot: "12deg", size: 136 },
-    { className: "-left-10 top-1/2 z-10", rot: "-12deg", size: 160 },
-    { className: "-right-6 bottom-14 z-20", rot: "20deg", size: 132 },
+    { className: "right-0 top-12 z-10", rot: "12deg", size: 210 },
+    { className: "-left-12 top-1/3 z-0", rot: "-12deg", size: 225 },
+    { className: "-right-8 bottom-12 z-20", rot: "18deg", size: 205 },
   ],
 }
 
@@ -44,7 +44,6 @@ export function ToolObjectsLayer({
   const tools = getSlideTools(slideKey, tone, favourite)
   const layout = POSITIONS[slideIndex % 3] ?? POSITIONS[0]
 
-  // On low-end / Save-Data, cap at 2 floating objects
   const visibleTools = minimalEffects ? tools.slice(0, 2) : tools
 
   return (
@@ -52,8 +51,8 @@ export function ToolObjectsLayer({
       {visibleTools.map((tool, i) => {
         if (failedSrcs[tool.src]) return null
         const pos = layout[i % layout.length]
-        const parallaxX = minimalEffects ? 0 : tilt.x * (i === 0 ? 10 : -8)
-        const parallaxY = minimalEffects ? 0 : tilt.y * (i === 0 ? 8 : -6)
+        const parallaxX = minimalEffects ? 0 : tilt.x * (i === 0 ? 12 : -10)
+        const parallaxY = minimalEffects ? 0 : tilt.y * (i === 0 ? 10 : -8)
 
         return (
           <div
@@ -67,7 +66,7 @@ export function ToolObjectsLayer({
                 width: tool.landscape ? pos.size * 1.25 : pos.size,
                 height: pos.size,
                 transform: `translate3d(${parallaxX}px, ${parallaxY}px, 0) rotate(${pos.rot})`,
-                filter: "drop-shadow(0 18px 28px rgba(0, 0, 0, 0.34))",
+                filter: "drop-shadow(0 22px 34px rgba(0, 0, 0, 0.42))",
               } as CSSProperties
             }
           >
@@ -75,8 +74,8 @@ export function ToolObjectsLayer({
               src={tool.src}
               alt=""
               fill
-              sizes="180px"
-              className="object-contain opacity-90"
+              sizes="260px"
+              className="object-contain opacity-95"
               onError={() => setFailedSrcs((prev) => ({ ...prev, [tool.src]: true }))}
             />
           </div>
