@@ -627,6 +627,7 @@ export function computeWrapped(input: {
     slides.push({ key: "invested", tone: "black", autoAdvance: true })
   }
   slides.push({ key: "persona", tone: "pink", autoAdvance: false })
+  slides.push({ key: "poweredby", tone: "silver", autoAdvance: true })
   slides.push({ key: "thanks", tone: "black", autoAdvance: false })
 
   return {

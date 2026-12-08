@@ -190,6 +190,7 @@ export const WRAPPED_MEDIA = {
   spilledPolish: "/Opps Jokey Apology page Spilled Nail Bottle Image.png",
   logo: "/Llogo.png",
   loadingMark: "/llogo-mark.png",
+  midasCreedLogo: "/VECTOR REMOVED MIDAS.png",
 } as const
 
 export function materialForTone(tone: SlideTone): ToolMaterial {
@@ -242,6 +243,7 @@ const SLIDE_TOOL_SEQUENCE: Record<SlideKey, ToolItemKey[]> = {
   oops: ["polishBottle"],
   invested: ["curingLamp", "polishBottle"],
   persona: ["hairDryer", "polishBottle", "sprayer"],
+  poweredby: ["polishBottle", "scissors"],
   thanks: ["polishBottle", "curingLamp", "hairBrush"],
 }
 
