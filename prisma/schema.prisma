@@ -87,8 +87,9 @@ model Category {
 }
 
 model SiteSettings {
-  id           String @id @default(cuid())
-  priceListUrl String
+  id             String  @id @default(cuid())
+  priceListUrl   String
+  wrappedEnabled Boolean @default(false)
 }
 
 /// App-owned customer record. Neon Auth holds the password. Bookings stay keyed by phone.

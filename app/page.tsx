@@ -13,6 +13,7 @@ import NewsletterSignup from "@/components/newsletter-signup"
 import { PulsatingButton } from "@/components/ui/pulsating-button"
 import { SparklesText } from "@/components/ui/sparkles-text"
 import { LuxuryMark } from "@/components/luxury-mark"
+import { WrappedEntryCard } from "@/components/wrapped/wrapped-entry"
 
 function HomeContent() {
   const searchParams = useSearchParams()
@@ -67,6 +68,9 @@ function HomeContent() {
       </section>
 
       {/* About Studio Section */}
+      <div className="container mx-auto px-4">
+        <WrappedEntryCard showGuestTeaser />
+      </div>
       <AnimatedSection className="py-20 bg-white">
         <div className="container mx-auto px-4">
           <div className="grid md:grid-cols-2 gap-12 items-center">

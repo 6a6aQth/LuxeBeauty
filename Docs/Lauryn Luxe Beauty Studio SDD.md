@@ -1,12 +1,14 @@
 # Lauryn Luxe Beauty Studio — System Design Document
 
 > **Generated via M.A.S.T.E.R. Framework Forensic Analysis**
-> Version: **10** | Date: 2026-12-01 | Status: **Current**
+> Version: **11** | Date: 2026-12-07 | Status: **Current**
 
 ## Changelog
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 11 addendum | 2026-12-08 | FR-35 addendum: add top-of-page stock-ticker marquee banner above the navbar (`WrappedTopMarquee`, hidden when `wrappedEnabled` is false), Spotify-style highlight/fade photo grid on the `inspiration` slide (up to 15 photos), and spreading pink puddle entrance underneath the static enlarged bottle on the `oops` slide (no contact-page link). |
+| 11 | 2026-12-07 | Add **Lauryn Beauty Studio Wrapped** (FR-35, NFR-09, FM-14, FM-15): lifetime "years so far" interactive story recap for signed-in customers, guest teaser, server-authoritative compute engine and ordered slide plan, Africa/Blantyre time basis, silver/black/pink (50/30/20) visual system with beauty-tool PNG manifest, Opening Image (`public/Opening Image.jpg`), Spilled Nail Bottle image (`public/Opps Jokey Apology page Spilled Nail Bottle Image.png`), inspiration collage, "Oops" apology slide, 1080×1920 privacy-safe share cards, accessible text version, `SiteSettings.wrappedEnabled` launch flag, and dev-only `/wrapped/preview/[scenario]`. |
 | 10 | 2026-12-01 | Retire evening reminder cron (`/api/reminders/evening`) and refine morning reminder alignment & dark luxury styling (FR-34); add "View My Ticket" CTA button to booking confirmation email; completely remove 8AM (`08:00`) overflow/Early Access slot while keeping existing `08:00` bookings visible until passed (`[SUPERSEDED BY v10]` on FR-33); add guest phone-number blocking (`BlockedPhone` model with optional note) in Admin Users + post-policy-agreement guard on both details and payment phone with zero DB writes (FR-31); add Gift Voucher code booking rail (zero upfront payment, no balance deduction at booking) + 15% no-show penalty policy notice on `/gift-voucher/[voucherId]` (FR-30). |
 | 9 | 2026-11-29 | Add Appointment Reminder Email system (FR-34): scheduled 8AM morning and 7PM evening cron-triggered reminder emails to all customers with bookings on the current day; protected API routes /api/reminders/morning and /api/reminders/evening secured by CRON_SECRET. Update FR-33 to document MWK 25,000 Early Access surcharge for 08:00 slot. |
 | 8 | 2026-11-12 | Add Gift Voucher system (FR-30); Admin user moderation — block, unblock, delete with blocked-user guard on login and guest booking (FR-31); Service duration display on booking form and Total Hours on account page (FR-32); 8AM overflow slot — unlocks only when all other slots on a day are fully booked, requires full payment upfront (FR-33). New GiftVoucher data model; `blocked` flag on CustomerProfile; `duration` already present on Service. |
@@ -81,6 +83,7 @@ Lauryn Luxe Beauty Studio is a **customer-facing beauty booking platform** for a
 
 
 | FR-34 | **Morning appointment reminder emails & confirmation ticket CTA** — The system sends an automated morning reminder email at 8:00 AM Africa/Blantyre time (06:00 UTC via cron-job.org `GET /api/reminders/morning` secured by `CRON_SECRET`) to all customers who have a `successful` booking on the current Blantyre calendar day (`email != null`). The evening reminder cron (`/api/reminders/evening`) is retired and removed in v10. The morning reminder email uses a polished black-themed luxury layout with properly aligned detail rows (`DATE`, `TIME`, `SERVICES`, `TICKET`) and a "View My Ticket" CTA button. In addition, the standard booking confirmation email (`lib/ticket-email.ts`) sent after payment also includes a "View My Ticket" CTA button linking directly to the customer's ticket. Missing/invalid `CRON_SECRET` returns HTTP 401; missing env var returns HTTP 503. | 🔲 Specified (v10) | Automated reminder & confirmation emails |
+| FR-35 | **Lauryn Beauty Studio Wrapped** — Evergreen, lifetime ("years so far") interactive tap-through story recap for signed-in customers, scoped strictly by the Neon Auth session's `CustomerProfile` phone (same qualifying-appointment rule as `/account` Past visits in Africa/Blantyre time; no-show tracking absent so confirmed past slots count as "appointments"). Includes a server-side pure compute engine producing an ordered slide list (up to 15 slides: `intro` with `public/Opening Image.jpg`, `count`, `began`, `years` time-machine, `favourite`, `lineup`, `hours`, `month`, `glowhour`, `rhythm`, `inspiration` collage, `oops` apology with `public/Opps Jokey Apology page Spilled Nail Bottle Image.png`, private `invested`, `persona` Glow Title, `thanks`), a silver/black/pink (~50/30/20) visual system with beauty-tool PNGs from `public/WrappedAssetSheet/Actual Items/` and `/Llogo.png`, guest teaser on `/` and `/wrapped` when signed out, permanent entry cards and replay/resume once launched, accessible "View as text" mode, 1080×1920 privacy-safe story share graphics, a `SiteSettings.wrappedEnabled` manual launch flag (off = zero trace on site, no notifications sent), and a dev-only `/wrapped/preview/[scenario]` route (404 in production). Gift vouchers and retired loyalty discounts are excluded. | 🔲 Specified (v11) | Wrapped engine, player, share |
 
 ### 1.3 Non-Functional Requirements (Inferred)
 
@@ -94,6 +97,7 @@ Lauryn Luxe Beauty Studio is a **customer-facing beauty booking platform** for a
 | NFR-06 | **Mobile Responsiveness** — Support both desktop and mobile users | Tailwind responsive classes used throughout; `useIsMobile` hook in admin | 🟢 Adequate |
 | NFR-07 | **Build Safety** — Production builds should catch errors | ESLint and TypeScript checks disabled in `next.config.mjs` | 🟡 Medium |
 | NFR-08 | **Customer session scope** — Visit lists, ticket open-from-account, and account reschedule must require a Neon Auth session and may return only bookings for that profile's phone. Guest booking, guest lookup by ticket id, payment, and webhook routes stay public. Admin auth is a separate control (NFR-01) and is not replaced by customer accounts. | 🔲 Specified (v2) | 🔴 Critical if missing |
+| NFR-09 | **Wrapped Privacy, Performance & Accessibility** — Wrapped endpoints must derive identity solely from the Neon Auth session (`private, no-store`), reject unauthenticated and blocked users, and never log payloads, phone numbers, or photo URLs. Default share graphics exclude phone, email, ticket IDs, exact dates, spend, failed attempts, and inspiration photos. First slide must be interactive under ~400KB on mobile, honour `prefers-reduced-motion` and Save-Data, and maintain ≥ 4.5:1 contrast with full keyboard and screen-reader support. | 🔲 Specified (v11) | 🟡 Medium |
 
 ---
 
@@ -207,8 +211,8 @@ Lauryn Luxe Beauty Studio is a **customer-facing beauty booking platform** for a
 │ NewsletterSubscription   │    │ SiteSettings  │
 │──────────────────────────│    │───────────────│
 │ id (PK)                  │    │ id (PK)       │
-│ email (unique)           │    │ key (unique)  │
-│ createdAt                │    │ value         │
+│ email (unique)           │    │ priceListUrl  │
+│ createdAt                │    │ wrappedEnabled (Boolean, v11) │
 └──────────────────────────┘    └───────────────┘
 
 ┌──────────────────────────┐
@@ -328,6 +332,8 @@ Signed-in booking uses this same sequence. The only difference is that name, pho
 | `/account` | Customer | Visits (upcoming and past), account details, Expenditure, Total Hours (FR-32) | Neon Auth session |
 | `/gift-voucher` | Public | Purchase a gift voucher or look up an existing one by ID | None |
 | `/gift-voucher/[voucherId]` | Public | View voucher balance, original amount, and full redemption log | None — no login required |
+| `/wrapped` | Public / Customer | Guest teaser when signed out; interactive Wrapped story player (or empty state) when signed in; hidden when `wrappedEnabled` is false | Optional (teaser public; story requires Neon Auth session) |
+| `/wrapped/preview/[scenario]` | Dev-only | Fixture-driven QA preview for Wrapped; returns 404 in production | None (disabled in production) |
 
 ---
 
@@ -634,6 +640,14 @@ The studio no longer offers a 30% discount on every 6th booking:
 
 **Gift Voucher Booking Rail & 15% No-Show Policy (FR-30):** Add a "Gift Voucher" payment option on the booking payment step where the customer enters a `voucherId`. A new/extended booking endpoint validates that the `GiftVoucher` exists and `remainingBalance > 0`, then creates a `successful` `Booking` (method `gift_voucher`, amount `0`, zero PayChangu charge) and shows/emails the ticket **without deducting** from `remainingBalance`. Update `/gift-voucher/[voucherId]` to explain how to use the voucher code to secure a booking with no upfront payment and to state the **15% no-show penalty** policy (deducted manually by admin).
 
+### 5.13 Lauryn Beauty Studio Wrapped (SDD v11)
+
+**Pure Compute Engine & Server Loader (`lib/wrapped/`):** Implement a pure, unit-testable compute module that transforms a customer's bookings, `Service` catalog, and `Payment` attempt records into a server-decided ordered slide list and stats payload using **Africa/Blantyre** time. Cross-checks must match `/account` Past visits, Total Hours, and Expenditure. Unsuccessful booking attempts (`oops` slide) are counted from distinct non-successful `Payment` / pending `Booking` attempts (excluding in-flight attempts within the last hour). `invested` is shown only if every qualifying booking has a resolvable stored total (`Payment.ids.serviceTotal`) and sum > 0.
+
+**Launch Flag & Auth-Scoped APIs:** Add `wrappedEnabled Boolean @default(false)` to `SiteSettings` with an admin toggle. Add `GET /api/wrapped/status` (flag + eligibility) and `GET /api/wrapped` (Neon Auth session required, `private, no-store`, blocked users rejected, zero client-supplied identifiers).
+
+**Story Player, Art System & Share Export (`/wrapped`):** Build the full-screen 9:16 story player (mobile edge-to-edge, desktop centred stage with blurred backdrop) with tap/swipe/keyboard/hold-to-pause navigation, segmented progress bar, `prefers-reduced-motion` and Save-Data support, FR-24 `/Llogo.png` loading mark (accounting for its full background), `public/Opening Image.jpg` on slide 1 (`intro`), `public/Opps Jokey Apology page Spilled Nail Bottle Image.png` on slide 12 (`oops`), and a manifest-driven tool-icon layer from `public/WrappedAssetSheet/Actual Items/` (Liquid Chrome → BLACK, Glass → SILVER, Faux → PINK, with code fallbacks). Include the accessible "View as text" view, 1080×1920 PNG share card export (Web Share API + download fallback, strict privacy defaults), guest teaser, permanent entry points, and dev-only `/wrapped/preview/[scenario]`.
+
 ---
 
 ## 6. Resilience — Failure Modes & Recovery
@@ -655,6 +669,8 @@ The studio no longer offers a 30% discount on every 6th booking:
 | FM-11 | **Bank transfer amount does not match, or the details call is not paid** (v6) | The booking stays `pending`. No ticket, SMS, or ticket email. The customer can press Verify again. | 🟢 A wrong amount does not confirm |
 | FM-12 | **Gift Voucher payment succeeds but `GiftVoucher` record creation fails** (v8) | The charge is confirmed but no voucher row exists. The purchaser has paid and received nothing. | 🔴 The creation must be wrapped in the same DB transaction as the booking confirm path so a DB failure rolls back or an idempotent retry recreates the row. Without this, manual admin intervention is required. |
 | FM-13 | **Admin redeems more than the remaining voucher balance** (v8) | The API validates `amountDeducted ≤ remainingBalance` before writing any `GiftVoucherRedemption` row. The request is rejected with a clear error. | 🟢 Balance never goes negative — enforced server-side, not just UI. |
+| FM-14 | **Null `serviceTotal`, deleted services, or broken inspiration photo URLs in Wrapped** (v11) | Compute engine silently drops unresolved service IDs, omits `invested` if any qualifying booking lacks a stored total, and skips failed inspiration image loads (dropping the slide if none load). | 🟢 Defensible stats only; zero broken frames |
+| FM-15 | **Wrapped accessed while launch flag is off or by blocked/unauthenticated user** (v11) | Entry points are hidden when `wrappedEnabled` is false; `/api/wrapped` returns 401/403/404 as appropriate; guests see only the static teaser with zero personal data. | 🟢 No data leak or premature exposure |
 
 ### 6.2 Recovery Recommendations
 
