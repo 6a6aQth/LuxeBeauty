@@ -554,16 +554,16 @@ export function computeWrapped(input: {
     }
   }
 
-  // Inspiration photos (up to 12 most recent deduplicated)
+  // Inspiration photos (up to 15 most recent deduplicated)
   const seenPhotos = new Set<string>()
   const inspirationPhotos: string[] = []
-  for (let i = qualifying.length - 1; i >= 0 && inspirationPhotos.length < 12; i--) {
+  for (let i = qualifying.length - 1; i >= 0 && inspirationPhotos.length < 15; i--) {
     const photos = qualifying[i].booking.inspirationPhotos || []
     for (const url of photos) {
       if (typeof url === "string" && url.trim() && !seenPhotos.has(url)) {
         seenPhotos.add(url)
         inspirationPhotos.push(url)
-        if (inspirationPhotos.length >= 12) break
+        if (inspirationPhotos.length >= 15) break
       }
     }
   }
