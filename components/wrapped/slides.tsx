@@ -437,40 +437,53 @@ function InspirationSlide({
 
   if (visible.length === 0) return null
 
+  const gridItems = visible.slice(0, 15)
+  // Deterministic highlight set: light up ~3-4 covers while the rest gently fade
+  const isLit = (idx: number) =>
+    gridItems.length <= 2 || idx === 0 || idx === 3 || idx === 7 || idx === 11
+
   return (
-    <div className="my-auto rounded-3xl bg-white/45 p-5 backdrop-blur-md">
+    <div className="my-auto rounded-3xl border border-white/60 bg-white/50 p-5 shadow-xl backdrop-blur-md">
       <Eyebrow>The inspo behind the glow</Eyebrow>
       <div
-        className={`mt-4 grid gap-2.5 ${
-          visible.length === 1
+        className={`mt-4 grid gap-2 ${
+          gridItems.length === 1
             ? "grid-cols-1"
-            : visible.length <= 3
+            : gridItems.length === 2
               ? "grid-cols-2"
-              : "grid-cols-3"
+              : gridItems.length <= 6
+                ? "grid-cols-2 sm:grid-cols-3"
+                : "grid-cols-3"
         }`}
       >
-        {visible.slice(0, 9).map((url, idx) => (
-          <div
-            key={url}
-            className={`relative overflow-hidden rounded-xl border-2 border-white bg-stone-200 shadow-md ${
-              visible.length === 1 ? "aspect-[4/5]" : "aspect-square"
-            }`}
-            style={{ transform: `rotate(${idx % 2 === 0 ? "-2deg" : "2deg"})` }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={url}
-              alt={`Inspiration photo ${idx + 1} of ${visible.length}`}
-              loading="lazy"
-              className="h-full w-full object-cover"
-              onError={() => handleError(url)}
-            />
-          </div>
-        ))}
+        {gridItems.map((url, idx) => {
+          const lit = isLit(idx)
+          return (
+            <div
+              key={url}
+              className={`relative overflow-hidden rounded-xl border bg-stone-200 transition-all duration-500 ${
+                gridItems.length <= 2 ? "aspect-[4/5]" : "aspect-square"
+              } ${
+                lit
+                  ? "z-10 scale-[1.03] border-[#e91e63] opacity-100 shadow-lg ring-2 ring-[#e91e63]/45"
+                  : "border-white/70 opacity-45"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={url}
+                alt={`Inspiration photo ${idx + 1} of ${visible.length}`}
+                loading="lazy"
+                className="h-full w-full object-cover"
+                onError={() => handleError(url)}
+              />
+            </div>
+          )
+        })}
       </div>
       <p className="mt-4 text-sm font-medium text-stone-800">
-        You brought us {visible.length} inspiration{" "}
-        {visible.length === 1 ? "photo" : "photos"}.
+        You brought {visible.length} {visible.length === 1 ? "inspiration" : "inspirations"}. We
+        brought {visible.length === 1 ? "it" : "them"} to life.
       </p>
     </div>
   )
@@ -478,6 +491,7 @@ function InspirationSlide({
 
 function OopsSlide({
   payload,
+  minimalEffects,
   onOpenShare,
 }: {
   payload: WrappedPayload
@@ -489,18 +503,25 @@ function OopsSlide({
 
   return (
     <div className="my-auto flex flex-col items-start rounded-3xl border border-white/15 bg-black/35 p-6 text-white shadow-2xl backdrop-blur-md">
-      <div className="relative mx-auto mb-5 h-60 w-60 sm:h-72 sm:w-72">
+      <div className="relative mx-auto mb-5 flex h-64 w-64 items-center justify-center sm:h-72 sm:w-72">
+        {/* Spreading pink puddle entrance underneath static bottle */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-1 h-16 w-56 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(244,114,182,0.72)_0%,rgba(233,30,99,0.35)_55%,transparent_80%)] blur-md ${
+            minimalEffects ? "opacity-80" : "wrapped-puddle-spread"
+          }`}
+        />
         {!imgFailed ? (
           <Image
             src={WRAPPED_MEDIA.spilledPolish}
             alt="Spilled nail polish bottle"
             fill
             sizes="288px"
-            className="object-contain drop-shadow-2xl"
+            className="relative z-10 object-contain drop-shadow-2xl"
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
+          <svg viewBox="0 0 120 120" className="relative z-10 h-full w-full" aria-hidden="true">
             <ellipse cx="64" cy="96" rx="40" ry="12" fill="#fce7f3" opacity="0.85" />
             <rect x="34" y="34" width="32" height="44" rx="8" transform="rotate(-38 50 56)" fill="#111216" />
           </svg>

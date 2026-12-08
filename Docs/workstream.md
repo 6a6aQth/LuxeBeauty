@@ -244,6 +244,11 @@ This file combines the planned development roadmap and the reactive work log (fi
 - [x] 28.11 Apply the delight pass (unwrap gesture + feature-detected haptic tick, pointer/tilt parallax on tool objects, persona foil shine sweep, thank-you/share burst, logo long-press easter egg, deterministic copy variants) and verify mobile data/performance budgets
 - [x] 28.12 Build the dev-only `/wrapped/preview/[scenario]` route (returning `notFound()` in production) with 0/1/2/many-appointment, inspiration, oops, and tie-break fixtures, and run unit, security, responsive, accessibility, and share-privacy verification
 
+29.0 Wrapped Polish — Top Marquee Banner, Highlight Grid & Spreading Puddle (generated against SDD v11 addendum)
+- [x] 29.1 Add a stock-ticker style dynamic marquee banner (`WrappedTopMarquee`) above the navbar in `components/layout-provider.tsx` (hidden when `wrappedEnabled` is false, on `/admin`, and on `/wrapped`), linking guests to `/wrapped` and eligible signed-in customers to unwrap their story, respecting `prefers-reduced-motion`
+- [x] 29.2 Update `InspirationSlide` (and `compute.ts` cap to 15 photos) to use the Spotify-style highlight/fade photo grid where a curated subset lights up and the rest softly fade (with an elegant large layout for 1–2 photos)
+- [x] 29.3 Add a spreading pink puddle CSS entrance animation underneath the static enlarged spilled nail-polish bottle on `OopsSlide`, respecting `prefers-reduced-motion`
+
 ## Reactive Log
 
 F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is shown (“Appointment confirmed”) and a destructive toast still says “Time Slot Unavailable / The time slot you selected is no longer available.”
@@ -256,6 +261,7 @@ F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is sho
 - Status: Resolved
 
 ## Recent Activity Index
+- 08 Dec 2026 — 29.0 Wrapped Polish — Top Marquee Banner, Highlight Grid & Spreading Puddle (SDD v11 addendum)
 - 07 Dec 2026 — 28.0 Lauryn Beauty Studio Wrapped (generated against SDD v11)
 - 01 Dec 2026 — 27.0 Morning-only reminders, ticket CTA, 8AM removal, guest phone blocking & gift voucher booking rail
 - 29 Nov 2026 — 26.0 Appointment reminder emails (morning + evening cron)
