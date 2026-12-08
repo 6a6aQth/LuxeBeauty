@@ -13,6 +13,7 @@ export type SlideKey =
   | "oops"
   | "invested"
   | "persona"
+  | "poweredby"
   | "thanks"
 
 export type SlideTone = "black" | "silver" | "pink"

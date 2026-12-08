@@ -4,7 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { Lock, RotateCcw, Share2, Sparkles } from "lucide-react"
+import { ExternalLink, Lock, RotateCcw, Share2, Sparkles } from "lucide-react"
 import { heroObjectForService, WRAPPED_MEDIA } from "@/lib/wrapped/assets"
 import { itemRevealVariants, WRAPPED_EASE_OUT } from "@/lib/wrapped/motion"
 import type { SlideDescriptor, WrappedPayload } from "@/lib/wrapped/types"
@@ -71,6 +71,7 @@ export function WrappedSlideRenderer(props: SlideRenderProps) {
       )}
       {slide.key === "invested" && <InvestedSlide payload={payload} />}
       {slide.key === "persona" && <PersonaSlide payload={payload} />}
+      {slide.key === "poweredby" && <PoweredBySlide />}
       {slide.key === "thanks" && (
         <ThanksSlide
           payload={payload}
@@ -623,6 +624,43 @@ function PersonaSlide({ payload }: { payload: WrappedPayload }) {
           </div>
         )}
       </button>
+    </div>
+  )
+}
+
+function PoweredBySlide() {
+  return (
+    <div
+      className="my-auto flex flex-col items-center rounded-3xl border border-white/65 bg-white/60 p-8 text-center shadow-xl backdrop-blur-md"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <Eyebrow>Digital Experience</Eyebrow>
+      <p className="mt-3 text-sm font-medium text-stone-700">Crafted &amp; Powered by</p>
+
+      <div className="relative my-5 h-24 w-48">
+        <Image
+          src={WRAPPED_MEDIA.midasCreedLogo}
+          alt="MidasCreed"
+          fill
+          sizes="192px"
+          className="object-contain"
+        />
+      </div>
+
+      <h2 className="font-serif text-3xl font-semibold text-[#0b0b0f]">MidasCreed</h2>
+      <p className="mt-2 max-w-[26ch] text-sm text-stone-700">
+        Engineering bespoke digital experiences.
+      </p>
+
+      <a
+        href="https://www.midascreed.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-black px-6 py-2.5 text-sm font-semibold text-white shadow-md transition-transform hover:bg-stone-800 active:scale-[0.97]"
+      >
+        <span>Visit midascreed.com</span>
+        <ExternalLink className="h-4 w-4 text-[#f472b6]" />
+      </a>
     </div>
   )
 }
