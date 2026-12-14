@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { neon } from "@neondatabase/serverless";
 // Phase 2 only: uncomment, and use the name of your site's function that checks a charge and updates the database
-// import { settle } from "@/lib/payments";
+import { settle } from "@/lib/payments";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
   let known = false;
   try {
-    if (chargeId) known = (await sql`SELECT 1 FROM payments WHERE id = ${chargeId}`).length > 0;
+    if (chargeId) known = (await sql`SELECT 1 FROM "Payment" WHERE id = ${chargeId}`).length > 0;
   } catch { /* your table may differ: not needed in phase 1 */ }
 
   const live = process.env.WEBHOOK_MODE === "live";   // anything else = record only
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   if (live && !ok) return NextResponse.json({ error: "invalid signature" }, { status: 401 });
 
   // Phase 2: ask Paychangu about the charge through your existing function. Never use the webhook's own status.
-  // if (live && ok && known && chargeId) await settle(chargeId);
+  if (live && ok && known && chargeId) await settle(chargeId);
 
   return NextResponse.json({ ok: true });
 }
