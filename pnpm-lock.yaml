@@ -11,6 +11,9 @@ importers:
       '@neondatabase/auth':
         specifier: 0.5.0-beta
         version: 0.5.0-beta(8ebb9004c1dd759eafd965dfe3b59a00)
+      '@neondatabase/serverless':
+        specifier: ^1.2.2
+        version: 1.2.2
       '@prisma/client':
         specifier: 6.10.1
         version: 6.10.1(prisma@6.10.1(typescript@5.8.3))(typescript@5.8.3)
@@ -836,6 +839,10 @@ packages:
         optional: true
       react-dom:
         optional: true
+
+  '@neondatabase/serverless@1.2.2':
+    resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
+    engines: {node: '>=19.0.0'}
 
   '@next/env@15.3.6':
     resolution: {integrity: sha512-/cK+QPcfRbDZxmI/uckT4lu9pHCfRIPBLqy88MhE+7Vg5hKrEYc333Ae76dn/cw2FBP2bR/GoK/4DU+U7by/Nw==}
@@ -4205,6 +4212,8 @@ snapshots:
       - vitest
       - vue
       - yup
+
+  '@neondatabase/serverless@1.2.2': {}
 
   '@next/env@15.3.6': {}
 
