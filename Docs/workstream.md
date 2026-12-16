@@ -249,6 +249,9 @@ This file combines the planned development roadmap and the reactive work log (fi
 - [x] 29.2 Update `InspirationSlide` (and `compute.ts` cap to 15 photos) to use the Spotify-style highlight/fade photo grid where a curated subset lights up and the rest softly fade (with an elegant large layout for 1–2 photos)
 - [x] 29.3 Add a spreading pink puddle CSS entrance animation underneath the static enlarged spilled nail-polish bottle on `OopsSlide`, respecting `prefers-reduced-motion`
 
+30.0 Gift Voucher Minimum Adjustment (generated against SDD v11 addendum)
+- [x] 30.1 Lower `MIN_VOUCHER_AMOUNT_MWK` in `lib/money.ts` from `250_000` to `50_000` for production (`100` on UAT/local), automatically updating `/gift-voucher` and `POST /api/gift-vouchers` validation
+
 ## Reactive Log
 
 F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is shown (“Appointment confirmed”) and a destructive toast still says “Time Slot Unavailable / The time slot you selected is no longer available.”
@@ -261,6 +264,7 @@ F1.0 — 26 Sept 2026 — After a successful PayChangu payment the ticket is sho
 - Status: Resolved
 
 ## Recent Activity Index
+- 16 Dec 2026 — 30.0 Gift Voucher Minimum Adjustment — lower production minimum to MWK 50,000 (SDD v11 addendum)
 - 08 Dec 2026 — 29.0 Wrapped Polish — Top Marquee Banner, Highlight Grid & Spreading Puddle (SDD v11 addendum)
 - 07 Dec 2026 — 28.0 Lauryn Beauty Studio Wrapped (generated against SDD v11)
 - 01 Dec 2026 — 27.0 Morning-only reminders, ticket CTA, 8AM removal, guest phone blocking & gift voucher booking rail
