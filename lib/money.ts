@@ -6,8 +6,8 @@ export const MOBILE_AMOUNT_MWK = isProd ? 10_000 : 100
 /** Bank transfer booking fee (MWK 10,000 on production/main, MWK 1,000 on UAT/local). */
 export const BANK_TRANSFER_AMOUNT_MWK = isProd ? 10_000 : 1000
 
-/** Gift voucher minimum purchase amount (MWK 250,000 on production/main, MWK 100 on UAT/local). */
-export const MIN_VOUCHER_AMOUNT_MWK = isProd ? 250_000 : 100
+/** Gift voucher minimum purchase amount (MWK 50,000 on production/main, MWK 100 on UAT/local). */
+export const MIN_VOUCHER_AMOUNT_MWK = isProd ? 50_000 : 100
 
 /** Mobile-money fee. Kept so older call sites stay on the mobile figure. */
 export const DEPOSIT_AMOUNT_MWK = MOBILE_AMOUNT_MWK
