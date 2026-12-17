@@ -23,6 +23,7 @@ type Visit = {
   rescheduleCount: number
   originalDate: string | null
   method?: string
+  amount?: number
 }
 
 type VisitsPayload = {
@@ -132,7 +133,9 @@ export default function AccountPage() {
       services: visit.services,
       fee: visit.rescheduleCount > 0
         ? "Rescheduled - No Additional Charge"
-        : `${formatMwk(amountForMethod(visit.method))} (Paid)`,
+        : visit.method === "gift_voucher"
+          ? "Gift Voucher (No upfront charge)"
+          : `${formatMwk(typeof visit.amount === "number" ? visit.amount : amountForMethod(visit.method))} (Paid)`,
       ticketId: visit.ticketId,
       isReschedule: visit.rescheduleCount > 0,
       originalDate: visit.originalDate,

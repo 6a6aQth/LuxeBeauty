@@ -30,7 +30,7 @@ export function StudioPolicies() {
         <div className="max-h-[60vh] overflow-y-auto pr-4 text-gray-800">
           <PolicySection title="1. Booking & Appointments">
             <ul className="list-disc pl-5">
-              <li>A non-refundable booking fee of K10,000 is required to secure your appointment. This amount will be credited toward your total service cost.</li>
+              <li>A non-refundable booking fee of K20,000 is required to secure your appointment. This amount will be credited toward your total service cost.</li>
               <li>Advance booking is mandatory. Walk-ins are accepted only if there is available time.</li>
               <li>Please confirm your appointment a day in advance. Unconfirmed appointments are subject to automatic cancellation.</li>
             </ul>
@@ -88,7 +88,7 @@ export function StudioPoliciesContent({ scrollable = true }: { scrollable?: bool
     <div className={`${scrollable ? 'max-h-[60vh] overflow-y-auto pr-4' : ''} text-gray-800`}>
       <PolicySection title="1. Booking & Appointments">
         <ul className="list-disc pl-5">
-          <li>A non-refundable booking fee of K10,000 is required to secure your appointment. This amount will be credited toward your total service cost.</li>
+          <li>A non-refundable booking fee of K20,000 is required to secure your appointment. This amount will be credited toward your total service cost.</li>
           <li>Advance booking is mandatory. Walk-ins are accepted only if there is available time.</li>
           <li>Please confirm your appointment a day in advance. Unconfirmed appointments are subject to automatic cancellation.</li>
         </ul>

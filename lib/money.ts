@@ -1,10 +1,10 @@
 const isProd = process.env.NEXT_PUBLIC_VERCEL_ENV === "production"
 
-/** Mobile money booking fee (MWK 10,000 on production/main, MWK 100 on UAT/local). */
-export const MOBILE_AMOUNT_MWK = isProd ? 10_000 : 100
+/** Mobile money booking fee (MWK 20,000 on production/main, MWK 100 on UAT/local). */
+export const MOBILE_AMOUNT_MWK = isProd ? 20_000 : 100
 
-/** Bank transfer booking fee (MWK 10,000 on production/main, MWK 1,000 on UAT/local). */
-export const BANK_TRANSFER_AMOUNT_MWK = isProd ? 10_000 : 1000
+/** Bank transfer booking fee (MWK 20,000 on production/main, MWK 1,000 on UAT/local). */
+export const BANK_TRANSFER_AMOUNT_MWK = isProd ? 20_000 : 1000
 
 /** Gift voucher minimum purchase amount (MWK 50,000 on production/main, MWK 100 on UAT/local). */
 export const MIN_VOUCHER_AMOUNT_MWK = isProd ? 50_000 : 100
@@ -15,6 +15,27 @@ export const DEPOSIT_AMOUNT_MWK = MOBILE_AMOUNT_MWK
 export function amountForMethod(method: string | null | undefined): number {
   if (method === "bank" || method === "bank_transfer") return BANK_TRANSFER_AMOUNT_MWK
   return MOBILE_AMOUNT_MWK
+}
+
+const LEGACY_10K_CUTOFF_MS = Date.parse("2026-12-17T00:00:00Z")
+
+/** Resolve the booking fee for an existing booking, preserving K10,000 on pre-update records without a stored amount. */
+export function historicalBookingAmount(opts: {
+  storedAmount?: number | null
+  method?: string | null
+  createdAt?: Date | string | null
+}): number {
+  if (typeof opts.storedAmount === "number" && Number.isFinite(opts.storedAmount)) {
+    return opts.storedAmount
+  }
+  if (opts.method === "gift_voucher") return 0
+  if (opts.createdAt) {
+    const ts = opts.createdAt instanceof Date ? opts.createdAt.getTime() : Date.parse(opts.createdAt)
+    if (Number.isFinite(ts) && ts < LEGACY_10K_CUTOFF_MS) {
+      return isProd ? 10_000 : amountForMethod(opts.method)
+    }
+  }
+  return amountForMethod(opts.method)
 }
 
 export function formatMwk(amount: number): string {
