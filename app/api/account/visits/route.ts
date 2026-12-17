@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma"
 import { getSessionUser } from "@/lib/auth/session"
 import { successfulBookingsForPhone } from "@/lib/booking-phones"
 import { isPastVisit } from "@/lib/visit-time"
+import { historicalBookingAmount } from "@/lib/money"
 
 const PAST_PAGE_SIZE = 6
 
@@ -51,6 +52,12 @@ export async function GET(req: NextRequest) {
   let expenditure = 0
 
   for (const booking of bookings) {
+    const paymentIds = booking.payment?.ids as { amount?: number } | null | undefined
+    const amount = historicalBookingAmount({
+      storedAmount: paymentIds?.amount,
+      method: booking.payment?.method,
+      createdAt: booking.payment?.createdAt ?? booking.createdAt,
+    })
     const item = {
       id: booking.id,
       reference: booking.reference,
@@ -63,6 +70,7 @@ export async function GET(req: NextRequest) {
       rescheduleCount: booking.rescheduleCount,
       originalDate: booking.originalDate,
       method: booking.payment?.method,
+      amount,
     }
     if (isPastVisit(booking.date, booking.timeSlot)) {
       past.push(item)

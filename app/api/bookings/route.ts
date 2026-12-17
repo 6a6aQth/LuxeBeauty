@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { phonesMatch } from '@/lib/phone';
 import { heldBookingWhere } from '@/lib/slots';
+import { historicalBookingAmount } from '@/lib/money';
 
 export async function GET(req: NextRequest) {
   try {
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest) {
       orderBy: {
         createdAt: 'desc',
       },
-      include: referenceFilter ? { payment: { select: { method: true, ids: true } } } : undefined,
+      include: referenceFilter ? { payment: { select: { method: true, ids: true, createdAt: true } } } : undefined,
     });
 
     if (referenceFilter && bookings.length > 0) {
@@ -60,10 +61,14 @@ export async function GET(req: NextRequest) {
       }, {} as Record<string, string>);
 
       const bookingWithPayment = booking as typeof booking & {
-        payment?: { method: string; ids: unknown } | null;
+        payment?: { method: string; ids: unknown; createdAt?: Date } | null;
       };
       const paymentIds = bookingWithPayment.payment?.ids as { amount?: number } | null | undefined;
-      const paidAmount = typeof paymentIds?.amount === 'number' ? paymentIds.amount : undefined;
+      const paidAmount = historicalBookingAmount({
+        storedAmount: paymentIds?.amount,
+        method: bookingWithPayment.payment?.method,
+        createdAt: bookingWithPayment.payment?.createdAt ?? bookingWithPayment.createdAt,
+      });
 
       const updatedBooking = {
         ...booking,

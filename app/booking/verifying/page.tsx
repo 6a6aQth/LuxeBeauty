@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { LuxuryMark } from "@/components/luxury-mark";
 import Link from 'next/link';
 import { MultiStepLoader } from "@/components/ui/multi-step-loader";
+import { DEPOSIT_AMOUNT_MWK, formatMwk } from "@/lib/money";
 
 const successStates = [
     { text: "Processing Payment" },
@@ -110,7 +111,7 @@ function VerifyingPayment() {
                     const newBooking = await verificationRes.json();
                     const bookingDetails = {
                         ...newBooking,
-                        fee: "K10,000 (Paid)", // Adjusted amount
+                        fee: `${formatMwk(DEPOSIT_AMOUNT_MWK)} (Paid)`,
                     };
 
                     // Save final details for the confirmation page
